@@ -158,6 +158,27 @@
         }
       }
     },
+    "/api/library/events": {
+      "get": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Watch",
+        "operationId": "watchEntries",
+        "responses": {
+          "200": {
+            "description": "Events named entries. Their data equals the listEntries response.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/library/entries/{video_id}": {
       "get": {
         "tags": [
