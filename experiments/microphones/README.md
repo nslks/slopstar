@@ -37,3 +37,15 @@ Open [localhost](http://localhost:8765/) in the desktop browser under test. Stop
 The unit tests use a generated 440 Hz sine and four independent synthetic channels, including silence and missing blocks. Expected results include half-scale peak, RMS near 0.354 and independent counters. No external fixtures are required.
 
 The development environment had no reachable Docker socket. Docker tests, container startup, browser behavior and physical runs with one, two or four microphones are unverified. Keep #52 open until the hardware and timing evidence is available.
+
+## Browser smoke check
+
+From the repository root, run the following in Docker.
+
+```sh
+docker build -t usb-smoke experiments/microphones
+docker run --rm --network none --shm-size=1g usb-smoke
+docker image rm usb-smoke
+```
+
+This checks Chromium discovery, duplicate prevention, worklet messages, animation and stopping with one browser-generated input. The test starts an ephemeral loopback server within the container. A pass cannot verify a physical USB device, browser permission prompts, audio quality or other browsers.
