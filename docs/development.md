@@ -17,6 +17,12 @@ Both setups use <http://localhost:4040>, so run one at a time. The port is bound
 
 In development, changes in `apps/web/src` and `apps/api/src` reload automatically. Restart the worker after changing its code. Rebuild by running `make dev` again after changing dependencies or files outside the source folders.
 
+## Local data
+
+The built application and the development setup keep separate data in the volumes `slopstar_data` and `slopstar-dev_data`. Both survive `docker compose down` and `make clean`. Only `docker compose down --volumes` deletes them permanently.
+
+Add a numbered file in `apps/api/src/slopstar_api/migrations/versions` for each schema change. Never edit a migration that has been merged. Tests compare the migrated schema with the models.
+
 ## Commands
 
 Without Make, run the Docker commands listed for each target in the [Makefile](../Makefile).
@@ -32,7 +38,7 @@ Without Make, run the Docker commands listed for each target in the [Makefile](.
 | `make typecheck` | Check static types and generated API types |
 | `make types` | Regenerate the OpenAPI document and TypeScript types after an API change |
 | `make check` | Run format check, lint, typecheck, tests and builds |
-| `make clean` | Remove containers and images built here. Preserves `data/`. |
+| `make clean` | Remove containers and images built here. Preserves the data volumes. |
 
 `make -j4 check` runs independent checks in parallel.
 

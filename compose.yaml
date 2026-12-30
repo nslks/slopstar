@@ -5,7 +5,10 @@ services:
     build: { context: ., dockerfile: docker/Dockerfile, target: app }
     init: true
     environment:
+      SLOPSTAR_DATA_DIR: /data
       SLOPSTAR_REDIS_URL: redis://redis:6379/0
+    volumes:
+      - data:/data
     ports:
       - "127.0.0.1:4040:8000"
     depends_on:
@@ -36,3 +39,6 @@ services:
       interval: 2s
       timeout: 2s
       retries: 10
+
+volumes:
+  data:

@@ -31,7 +31,7 @@ RUN uv sync --frozen --no-dev --no-editable
 
 FROM python:3.13-slim-bookworm AS runtime
 ENV PATH=/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-RUN useradd --uid 10001 --no-create-home slopstar
+RUN useradd --uid 10001 --no-create-home slopstar && install -d -o slopstar -g slopstar /data
 COPY --from=runtime-build /venv /venv
 USER slopstar
 

@@ -1,12 +1,14 @@
 """HTTP application serving the API and, when built, the web client."""
 
 import os
+from pathlib import Path
 from typing import Protocol
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from slopstar_api.database import open_database, upgrade
 from slopstar_api.queue import QueueProbe, connect_for_requests
 
 
@@ -37,4 +39,5 @@ def create_app(probe: ServiceProbe, web_dir: str | None = None) -> FastAPI:
 
 
 def create_configured_app() -> FastAPI:
+    upgrade(open_database(Path(os.environ["SLOPSTAR_DATA_DIR"])))
     return create_app(QueueProbe(connect_for_requests()), os.environ.get("SLOPSTAR_WEB_DIR"))
