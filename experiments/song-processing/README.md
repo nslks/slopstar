@@ -44,4 +44,4 @@ The repeated single-process load ends after a complete cycle. It exercises CPU c
 
 ## Evidence boundary
 
-The local Docker socket was unavailable at authoring time. Attach measured JSON and run conditions to #18. Threshold detection on ideal impulses cannot establish native video sync, arbitrary waveform alignment, source separation, lyric recognition or pitch accuracy. These require additional authorized fixtures. Real playback interference and USB timing remain unverified until measured on hardware. No claim about YouTube access or model performance follows from this experiment.
+Local Docker on arm64 at 24501f1 passed three tests. A two-second minimum run on Python 3.13.18 completed 61 cycles in 2.0305 seconds with 2.0307 CPU seconds, 19,972 KiB peak RSS, 192 samples of injected drift recovered and zero maximum mix error. No concurrent USB measurement was taken. These measurements do not establish native video sync, arbitrary waveform alignment, source separation, lyric recognition or pitch accuracy.
