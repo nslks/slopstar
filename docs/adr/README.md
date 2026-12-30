@@ -13,5 +13,6 @@ Read the product specification and relevant accepted records before changing beh
 | [0007 — Drive a browser engine from playback time](0007-browser-engine.md) | Accepted |
 | [0008 — Version prepared data independently from the worker](0008-song-pipeline.md) | Accepted |
 | [0009 — Use the same Docker checks locally and in CI](0009-quality.md) | Accepted |
+| [0010 — Desktop compatibility and reproducible experiments](0010-compatibility.md) | Accepted |
 
-Use sequential filenames such as `0010-short-title.md`. Include date, status, context, decision, alternatives, consequences, verification and related issues or sources. Link accepted decisions from affected documentation and issues. When a decision changes, add a new record and link both directions using the Superseded status. Keep historical reasoning intact. Track implementation progress in GitHub.
+Use sequential filenames such as `0011-short-title.md`. Include date, status, context, decision, alternatives, consequences, verification and related issues or sources. Link accepted decisions from affected documentation and issues. When a decision changes, add a new record and link both directions using the Superseded status. Keep historical reasoning intact. Track implementation progress in GitHub.

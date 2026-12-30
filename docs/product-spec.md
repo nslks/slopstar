@@ -74,6 +74,8 @@ References include the [YouTube developer policies](https://developers.google.co
 
 ## 8. Delivery and documentation
 
+Target desktop browsers across engines from the first release and Docker hosts on macOS, Windows and Linux. Apple Silicon macOS is the first reference platform. Record actual verification in the [compatibility matrix](testing.md#desktop-compatibility). Keep [experiments](../experiments/README.md) separate from production code.
+
 Use English for the UI, code, repository documentation and GitHub issues. Publish the source under MIT. Plan automated GitHub Actions builds, versioned public container images on GHCR and documented Docker Compose startup. No application code before architecture review and technical issue refinement.
 
 After product approval, establish the public repository, README, AGENTS.md, glossary, contribution guide, issue and PR templates and linked product, design, gameplay, architecture, development and deployment documentation. Track work in GitHub parent issues and sub-issues with explicit dependencies. Each issue must state context, goal, requirements, acceptance criteria, exclusions, dependencies, tests and relevant documentation links.
