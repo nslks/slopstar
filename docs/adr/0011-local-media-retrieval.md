@@ -1,6 +1,6 @@
 # ADR 0011 — Retrieve YouTube media locally with yt-dlp
 
-Proposed for owner review · 2026-12-30 · Related issues [#1](https://github.com/nslks/slopstar/issues/1), [#18](https://github.com/nslks/slopstar/issues/18), [#23](https://github.com/nslks/slopstar/issues/23)
+Accepted · 2026-12-30 · Related issues [#1](https://github.com/nslks/slopstar/issues/1), [#18](https://github.com/nslks/slopstar/issues/18), [#23](https://github.com/nslks/slopstar/issues/23)
 
 ## Context
 

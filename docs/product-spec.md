@@ -37,7 +37,7 @@ The repository is public. Each installation is independent and private by defaul
 - Score pitch and timing. Ignore octave differences, lyrics and pronunciation. Humming the correct melody can earn full credit.
 - Easy, Normal and Hard differ in pitch tolerance. Score notes according to hits and duration. Golden notes grant bonus points. Maximum points vary by song. Show a percentage hit rate separately.
 - Show a target bar for each note, a time cursor, a live sung pitch trace and colored fill on hits. Give each singer a separate lane, name, live score and line-level feedback. Use blue, red, green and yellow in player order. Highlight golden notes and successful hits.
-- Maximize video area within permitted player layout rules. With four singers, place two lanes above and two below. Share one syllable-highlighted lyric line and show the next line. Show song progress. Leave lanes empty during instrumental sections without a separate countdown.
+- Maximize video area. With four singers, place two lanes above and two below. Share one syllable-highlighted lyric line and show the next line. Show song progress. Leave lanes empty during instrumental sections without a separate countdown.
 - Use an original early-2000s digital jukebox design. Make the song grid the jukebox selector. Suggested details include chrome, illuminated controls, translucent panels and a disc animation on selection. Preserve TV readability. Rendering technology remains open.
 
 ## 5. Microphones and audio
@@ -62,11 +62,13 @@ The repository is public. Each installation is independent and private by defaul
 - Define pitch tolerances, duration weighting, golden note selection, hit-rate denominator, ties and ranking across difficulties. Ensure the same performance can be evaluated reproducibly.
 - Specify how a local session recovers if the controlling tab closes.
 - Validate four simultaneous USB inputs, monitoring delay and scoring accuracy under local processing load. Document hardware and browsers tested.
-- Decide Q79 after the feasibility review. Permanent playback after source removal is desired but unconfirmed. Do not silently substitute a different video or discard a library entry.
+- Q79 is settled by [ADR 0011](adr/0011-local-media-retrieval.md). A prepared song stays playable after its source disappears. Do not silently substitute a different video or discard a library entry.
 
 ## 7. First epic and feasibility gate
 
 The only accepted song source is YouTube. The standard embedded player does not expose separate vocal and backing controls. YouTube restricts media storage, audio separation and overlays. Private hosting does not itself grant permission. A URL alone does not establish a right to retain a playable copy.
+
+[ADR 0011](adr/0011-local-media-retrieval.md) selects local retrieval with yt-dlp and playback of the local copy instead of the embedded player. It grants no media rights. The person running an instance is responsible for them.
 
 The first epic must document the permitted media path and test automatic lyrics, pitch, timing, mixing, synchronization, source removal, recognition quality, laptop resource use and concurrent playback. Use authorized test material. Report each target as demonstrated, blocked or unresolved with evidence and reproducible test conditions. If the combined requirements cannot be met, return the product decision to the owner before building dependent features. Local file import is outside scope.
 

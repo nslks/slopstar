@@ -4,7 +4,7 @@ A local browser karaoke game for private gatherings. Choose a song in a Y2K juke
 
 The goal is to run the game and song preparation on one computer with Docker. The first release targets localhost without accounts. [Phone microphones are deferred](docs/adr/0003-local-prototype.md).
 
-**Planning stage.** There is no playable build or published image yet. The [first investigation](https://github.com/nslks/slopstar/issues/1) must establish which YouTube-only features are permitted and technically possible. A video URL does not grant permission to store or remix media.
+**Planning stage.** There is no playable build or published image yet. [ADR 0011](docs/adr/0011-local-media-retrieval.md) plans local retrieval with yt-dlp. YouTube generally prohibits downloads without permission, and a video URL grants no rights. You are responsible for the songs you add.
 
 ## Start here
 

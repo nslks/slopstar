@@ -14,7 +14,7 @@ Accept only YouTube video URLs. Use the video ID for deduplication. Keep the lib
 
 The application cannot assume access to a permanent copy, separated audio or timed lyrics. If no approved path meets the goals, document the gap and return the scope decision to the owner. Do not silently introduce a file import fallback.
 
-[ADR 0011](0011-local-media-retrieval.md) proposes the media path.
+[ADR 0011](0011-local-media-retrieval.md) defines the media path.
 
 ## Verification
 
