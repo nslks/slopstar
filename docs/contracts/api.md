@@ -11,6 +11,21 @@ FastAPI and Pydantic define the HTTP boundary. Generate TypeScript types from th
 | Acquire or release session | Preserve one controller across competing tabs |
 | Subscribe to SSE | Report changed entry, stage, status and optional measured progress |
 
+## Library
+
+| Request | Result |
+| --- | --- |
+| `POST /api/library/preview` | Video ID with a suggested title and artist. `suggestion` is null when YouTube reports nothing. `existing` holds the entry if the video is already in the library. |
+| `POST /api/library/entries` | 201 with the queued entry, or 200 with the unchanged existing entry |
+| `GET /api/library/entries` | All entries, newest first |
+| `GET /api/library/entries/{videoId}` | One entry, or 404 with `unknown_entry` |
+
+Links to anything other than one YouTube video return 400 with `invalid_link`. Title and artist are required, trimmed and limited to 200 characters. JSON names use camel case.
+
+The preview asks YouTube's public oEmbed endpoint for the title and channel. It sends the video ID only. Private, removed and non-embeddable videos yield no suggestion, so the user enters both names.
+
+## Conventions
+
 Use REST for mutations and snapshots. On initial subscription and reconnect, reconcile with a fresh snapshot and handle duplicate or stale updates. Define SSE payloads separately and test them against the consumer. OpenAPI generation alone cannot guarantee event compatibility.
 
-Specify exact paths, error shapes and ordering semantics with the first contract tests. Never expose absolute filesystem paths, raw exceptions, microphone samples or per-round scores.
+Specify paths, error shapes and ordering for further operations with their first contract tests. Never expose absolute filesystem paths, raw exceptions, microphone samples or per-round scores.

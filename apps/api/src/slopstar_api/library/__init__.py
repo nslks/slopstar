@@ -7,11 +7,30 @@ from slopstar_api.library._domain import (
     LibraryRepository,
     UnknownEntryError,
 )
+from slopstar_api.library._links import InvalidLinkError, parse_video_id
+from slopstar_api.library._metadata import (
+    MetadataSource,
+    MetadataUnavailableError,
+    SuggestedMetadata,
+    VideoDescription,
+    suggest,
+)
+from slopstar_api.library._service import LibraryService, LinkPreview, Submission
 
 __all__ = [
     "DuplicateEntryError",
     "EntryStatus",
+    "InvalidLinkError",
     "LibraryEntry",
     "LibraryRepository",
+    "LibraryService",
+    "LinkPreview",
+    "MetadataSource",
+    "MetadataUnavailableError",
+    "Submission",
+    "SuggestedMetadata",
     "UnknownEntryError",
+    "VideoDescription",
+    "parse_video_id",
+    "suggest",
 ]

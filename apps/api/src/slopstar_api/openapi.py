@@ -1,16 +1,16 @@
 """Print the OpenAPI document used to generate the TypeScript types."""
 
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from redis import Redis
-
-from slopstar_api.main import create_app
-from slopstar_api.queue import QueueProbe
+from slopstar_api.main import build_app
 
 
 def render() -> str:
-    # Building the document never contacts Redis.
-    return json.dumps(create_app(QueueProbe(Redis())).openapi(), indent=2) + "\n"
+    # Building the document contacts neither Redis nor YouTube.
+    with TemporaryDirectory() as directory:
+        return json.dumps(build_app(Path(directory)).openapi(), indent=2) + "\n"
 
 
 if __name__ == "__main__":

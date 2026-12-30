@@ -5,7 +5,7 @@ requires-python = "==3.13.*"
 dependencies = ["slopstar-api", "slopstar-worker"]
 
 [dependency-groups]
-dev = ["httpx==0.29.0", "import-linter==2.18", "mypy==2.5.0", "pytest==9.2.0", "ruff==0.17.8"]
+dev = ["import-linter==2.18", "mypy==2.5.0", "pytest==9.2.0", "ruff==0.17.8"]
 
 [tool.uv]
 package = false
@@ -23,6 +23,8 @@ extend-exclude = ["experiments"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+# Video titles use the en dash as a separator.
+allowed-confusables = ["–"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["slopstar_api", "slopstar_worker"]
@@ -47,15 +49,24 @@ include_external_packages = true
 [[tool.importlinter.contracts]]
 name = "Domain rules stay free of frameworks and infrastructure"
 type = "forbidden"
-source_modules = ["slopstar_api.*._domain"]
+# Private modules that these import are covered as well.
+source_modules = [
+    "slopstar_api.*._domain",
+    "slopstar_api.*._links",
+    "slopstar_api.*._metadata",
+    "slopstar_api.*._service",
+]
 forbidden_modules = [
     "alembic",
     "fastapi",
+    "httpx",
     "pydantic",
     "redis",
     "rq",
+    "slopstar_api.*.http",
     "slopstar_api.*.storage",
     "slopstar_api.database",
+    "slopstar_api.library.oembed",
     "slopstar_api.main",
     "slopstar_api.queue",
     "sqlalchemy",
@@ -68,9 +79,9 @@ name = "Contexts use each other through their package only"
 type = "private_modules"
 
 [[tool.importlinter.contracts]]
-name = "Only the startup modules choose storage"
+name = "Only the startup modules choose adapters"
 type = "protected"
-protected_modules = ["slopstar_api.*.storage"]
+protected_modules = ["slopstar_api.*.http", "slopstar_api.*.storage", "slopstar_api.library.oembed"]
 allowed_importers = ["slopstar_api.main", "slopstar_worker.main"]
 
 [[tool.importlinter.contracts]]
