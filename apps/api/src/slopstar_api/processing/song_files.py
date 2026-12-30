@@ -8,6 +8,8 @@ from pathlib import Path
 from slopstar_api.processing.song import SongDocument
 
 DOCUMENT = "song.json"
+# A still of the video. Not part of the document, because no game needs it.
+COVER = "cover.jpg"
 VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
 
 
@@ -36,11 +38,21 @@ class SongFiles:
         return SongDocument.model_validate_json(path.read_bytes()) if path.is_file() else None
 
     def media(self, video_id: str, name: str) -> Path | None:
-        """Return a file only if the document names it."""
+        """Return the cover or a file that the document names."""
         song = self.read(video_id)
-        if song and name in (song.media.video, song.media.backing, song.media.vocals):
-            return self._folder(video_id) / name
-        return None
+        if song is None:
+            return None
+        path = self._folder(video_id) / name
+        if name in (song.media.video, song.media.backing, song.media.vocals):
+            return path
+        return path if name == COVER and path.is_file() else None
+
+    def duration_ms(self, video_id: str) -> int | None:
+        song = self.read(video_id)
+        return song.duration_ms if song else None
+
+    def delete(self, video_id: str) -> None:
+        shutil.rmtree(self._folder(video_id), ignore_errors=True)
 
     def keep_only(self, video_ids: Iterable[str]) -> None:
         kept = set(video_ids)

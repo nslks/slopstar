@@ -229,6 +229,119 @@
             }
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Rename",
+        "operationId": "renameEntry",
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryNames"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Remove",
+        "operationId": "deleteEntry",
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The song is part of the current round",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/library/entries/{video_id}/retry": {
@@ -476,6 +589,66 @@
           }
         }
       }
+    },
+    "/api/settings/sound": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Read",
+        "operationId": "readSound",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sound"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Save",
+        "operationId": "saveSound",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sound"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -534,6 +707,17 @@
               }
             ],
             "title": "Error"
+          },
+          "durationMs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationms"
           }
         },
         "type": "object",
@@ -545,9 +729,32 @@
           "status",
           "stage",
           "progress",
-          "error"
+          "error",
+          "durationMs"
         ],
         "title": "Entry"
+      },
+      "EntryNames": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "artist": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Artist"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "artist"
+        ],
+        "title": "EntryNames"
       },
       "EntryStatus": {
         "type": "string",
@@ -776,6 +983,7 @@
             "enum": [
               "invalid_link",
               "not_failed",
+              "now_playing",
               "unknown_entry"
             ],
             "title": "Detail"
@@ -937,6 +1145,89 @@
           "detail"
         ],
         "title": "SongProblem"
+      },
+      "Sound": {
+        "properties": {
+          "master": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Master"
+          },
+          "backing": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Backing"
+          },
+          "vocals": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Vocals"
+          },
+          "microphone1": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Microphone1"
+          },
+          "microphone2": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Microphone2"
+          },
+          "microphone3": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Microphone3"
+          },
+          "microphone4": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Microphone4"
+          },
+          "effects": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Effects"
+          },
+          "menuMusic": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Menumusic"
+          },
+          "effectsEnabled": {
+            "type": "boolean",
+            "title": "Effectsenabled"
+          },
+          "menuMusicEnabled": {
+            "type": "boolean",
+            "title": "Menumusicenabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "master",
+          "backing",
+          "vocals",
+          "microphone1",
+          "microphone2",
+          "microphone3",
+          "microphone4",
+          "effects",
+          "menuMusic",
+          "effectsEnabled",
+          "menuMusicEnabled"
+        ],
+        "title": "Sound",
+        "description": "Volumes in percent."
       },
       "Suggestion": {
         "properties": {

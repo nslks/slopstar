@@ -55,8 +55,8 @@ class PreparationTracker:
             entry, replace(entry, stage=stage, progress=progress)
         )
 
-    def finish(self, job: PreparationJob) -> bool:
-        return self._leave(job, status=EntryStatus.READY)
+    def finish(self, job: PreparationJob, duration_ms: int | None) -> bool:
+        return self._leave(job, status=EntryStatus.READY, duration_ms=duration_ms)
 
     def fail(self, job: PreparationJob, error: str) -> bool:
         return self._leave(job, status=EntryStatus.FAILED, error=error)

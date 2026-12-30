@@ -18,6 +18,8 @@ FastAPI and Pydantic define the HTTP boundary. Generate TypeScript types from th
 | `POST /api/library/preview` | Video ID with a suggested title and artist. `suggestion` is null when YouTube reports nothing. `existing` holds the entry if the video is already in the library. |
 | `POST /api/library/entries` | 201 with the queued entry, or 200 with the unchanged existing entry |
 | `POST /api/library/entries/{videoId}/retry` | 202 with the entry queued again, 404 with `unknown_entry`, or 409 with `not_failed` |
+| `PATCH /api/library/entries/{videoId}` | The entry with a corrected `title` and `artist`, or 404. Works in every state. |
+| `DELETE /api/library/entries/{videoId}` | 204 after deleting the entry and its files, 404, or 409 with `now_playing` |
 | `GET /api/library/entries` | All entries, newest first |
 | `GET /api/library/entries/{videoId}` | One entry, or 404 with `unknown_entry` |
 
@@ -27,7 +29,9 @@ Links to anything other than one YouTube video return 400 with `invalid_link`. T
 
 The preview asks YouTube's public oEmbed endpoint for the title and channel. It sends the video ID only. Private, removed and non-embeddable videos yield no suggestion, so the user enters both names.
 
-`GET /api/songs/{videoId}` returns the [prepared song](song-format.md) of a ready entry. `GET /api/songs/{videoId}/{name}` serves the media files that the document names and supports range requests.
+`GET /api/songs/{videoId}` returns the [prepared song](song-format.md) of a ready entry. `GET /api/songs/{videoId}/{name}` serves the media files that the document names and supports range requests. It also serves the still picture `cover.jpg`, which songs from early versions lack.
+
+Deleting an entry during preparation ends its job at the next progress report. `durationMs` is known once a song is ready.
 
 A failed entry explains itself with a code in `error`:
 
@@ -45,6 +49,10 @@ A failed entry explains itself with a code in `error`:
 ## Session
 
 `PUT /api/session` with `clientId` and `videoId` claims or renews control for 15 seconds and returns 204, or 409 with `session_busy`. `videoId` is null outside a round. `POST /api/session/release` with `clientId` gives control up. [ADR 0014](../adr/0014-session-lease.md) explains the rules.
+
+## Settings
+
+`GET /api/settings/sound` returns all volumes in percent and two switches. `PUT /api/settings/sound` replaces them and rejects unknown fields and values outside 0 to 100 with 422. Damaged stored values fall back to the defaults. Microphones are numbered places without names.
 
 ## Access
 

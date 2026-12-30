@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import httpx
 import pytest
@@ -15,11 +16,14 @@ from slopstar_api.library import (
     PreparationTracker,
     SuggestedMetadata,
     VideoDescription,
+    job_of,
     parse_video_id,
     suggest,
 )
 from slopstar_api.library.oembed import OEmbedMetadataSource
 from slopstar_api.library.storage import SqlLibraryRepository
+from slopstar_api.processing.song_files import SongFiles
+from slopstar_api.session import GameSession
 
 VIDEO = "abcdefghi-_"
 SONG = {"url": f"https://youtu.be/{VIDEO}", "title": "Song", "artist": "Band"}
@@ -43,8 +47,10 @@ def found(_: httpx.Request) -> httpx.Response:
 def connect(connect_services: Connect, engine: Engine) -> Callable[[Handler], TestClient]:
     def build(handler: Handler) -> TestClient:
         metadata = OEmbedMetadataSource(httpx.MockTransport(handler))
+        songs, session = SongFiles(Path()), GameSession()
         repository = SqlLibraryRepository(engine)
-        return connect_services(library=LibraryService(repository, metadata, RecordedRequests()))
+        service = LibraryService(repository, metadata, RecordedRequests(), songs, session)
+        return connect_services(library=service)
 
     return build
 
@@ -208,7 +214,8 @@ def test_only_failed_entries_can_be_retried(connect_services: Connect, engine: E
     repository = SqlLibraryRepository(engine)
     requests = RecordedRequests()
     metadata = OEmbedMetadataSource(httpx.MockTransport(found))
-    client = connect_services(library=LibraryService(repository, metadata, requests))
+    service = LibraryService(repository, metadata, requests, SongFiles(Path()), GameSession())
+    client = connect_services(library=service)
     retry = f"/api/library/entries/{VIDEO}/retry"
     assert client.post(retry).status_code == 404
     client.post("/api/library/entries", json=SONG)
@@ -225,3 +232,76 @@ def test_only_failed_entries_can_be_retried(connect_services: Connect, engine: E
     second = requests.jobs[-1]
     assert second.job_id != first.job_id
     assert tracker.claim(first, "retrieve") is None
+
+
+def test_corrects_names_during_preparation(connect_services: Connect, engine: Engine) -> None:
+    client = connect_services()
+    client.post("/api/library/entries", json=SONG)
+    repository = SqlLibraryRepository(engine)
+    [entry] = repository.list()
+    tracker = PreparationTracker(repository)
+    assert tracker.claim(job_of(entry), "retrieve")
+
+    url = f"/api/library/entries/{VIDEO}"
+    renamed = client.patch(url, json={"title": " New ", "artist": "Other"})
+    assert (renamed.json()["title"], renamed.json()["artist"]) == ("New", "Other")
+    assert client.patch(url, json={"title": " ", "artist": "Other"}).status_code == 422
+    assert tracker.report(job_of(entry), "separate", 0.5)
+    assert tracker.finish(job_of(entry), 4000)
+    ready = client.get(url).json()
+    assert (ready["title"], ready["status"], ready["durationMs"]) == ("New", "ready", 4000)
+
+
+def test_deletes_an_entry_with_its_files(
+    connect_services: Connect, engine: Engine, tmp_path: Path
+) -> None:
+    client = connect_services()
+    client.post("/api/library/entries", json=SONG)
+    [entry] = SqlLibraryRepository(engine).list()
+    tracker = PreparationTracker(SqlLibraryRepository(engine))
+    assert tracker.claim(job_of(entry), "retrieve")
+    files = tmp_path / "songs" / VIDEO
+    files.mkdir(parents=True)
+    (files / "video.mp4").touch()
+
+    url = f"/api/library/entries/{VIDEO}"
+    assert client.delete(url).status_code == 204
+    assert not files.exists()
+    assert not tracker.report(job_of(entry), "separate")
+    assert not tracker.finish(job_of(entry), 4000)
+    assert client.delete(url).json() == {"detail": "unknown_entry"}
+    assert client.patch(url, json={"title": "A", "artist": "B"}).status_code == 404
+    assert client.get("/api/library/entries").json() == []
+
+
+def test_keeps_the_song_of_the_current_round(connect_services: Connect) -> None:
+    client = connect_services()
+    client.post("/api/library/entries", json=SONG)
+    claim = {"clientId": "client-one", "videoId": VIDEO}
+    client.put("/api/session", json=claim)
+    url = f"/api/library/entries/{VIDEO}"
+    refused = client.delete(url)
+    assert (refused.status_code, refused.json()) == (409, {"detail": "now_playing"})
+    assert client.get(url).status_code == 200
+    client.put("/api/session", json={**claim, "videoId": None})
+    assert client.delete(url).status_code == 204
+
+
+def test_adds_missing_durations_of_earlier_songs(engine: Engine) -> None:
+    class Songs:
+        def delete(self, video_id: str) -> None: ...
+
+        def duration_ms(self, video_id: str) -> int:
+            return 5000
+
+    repository = SqlLibraryRepository(engine)
+    metadata = OEmbedMetadataSource(httpx.MockTransport(found))
+    service = LibraryService(repository, metadata, RecordedRequests(), Songs(), GameSession())
+    entry = service.submit(SONG["url"], "Song", "Band").entry
+    service.fill_durations()
+    assert repository.list()[0].duration_ms is None
+    tracker = PreparationTracker(repository)
+    tracker.claim(job_of(entry), "retrieve")
+    tracker.finish(job_of(entry), None)
+    service.fill_durations()
+    assert repository.list()[0].duration_ms == 5000

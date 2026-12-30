@@ -84,10 +84,12 @@ export interface paths {
         get: operations["readEntry"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Remove */
+        delete: operations["deleteEntry"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Rename */
+        patch: operations["renameEntry"];
         trace?: never;
     };
     "/api/library/entries/{video_id}/retry": {
@@ -175,6 +177,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/sound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["readSound"];
+        /** Save */
+        put: operations["saveSound"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -199,6 +219,15 @@ export interface components {
             progress: number | null;
             /** Error */
             error: string | null;
+            /** Durationms */
+            durationMs: number | null;
+        };
+        /** EntryNames */
+        EntryNames: {
+            /** Title */
+            title: string;
+            /** Artist */
+            artist: string;
         };
         /**
          * EntryStatus
@@ -285,7 +314,7 @@ export interface components {
              * Detail
              * @enum {string}
              */
-            detail: "invalid_link" | "not_failed" | "unknown_entry";
+            detail: "invalid_link" | "not_failed" | "now_playing" | "unknown_entry";
         };
         /** Provenance */
         Provenance: {
@@ -343,6 +372,34 @@ export interface components {
              * @constant
              */
             detail: "unknown_song";
+        };
+        /**
+         * Sound
+         * @description Volumes in percent.
+         */
+        Sound: {
+            /** Master */
+            master: number;
+            /** Backing */
+            backing: number;
+            /** Vocals */
+            vocals: number;
+            /** Microphone1 */
+            microphone1: number;
+            /** Microphone2 */
+            microphone2: number;
+            /** Microphone3 */
+            microphone3: number;
+            /** Microphone4 */
+            microphone4: number;
+            /** Effects */
+            effects: number;
+            /** Menumusic */
+            menuMusic: number;
+            /** Effectsenabled */
+            effectsEnabled: boolean;
+            /** Menumusicenabled */
+            menuMusicEnabled: boolean;
         };
         /** Suggestion */
         Suggestion: {
@@ -578,6 +635,97 @@ export interface operations {
             };
         };
     };
+    deleteEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such entry */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The song is part of the current round */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renameEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryNames"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entry"];
+                };
+            };
+            /** @description No such entry */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     retryEntry: {
         parameters: {
             query?: never;
@@ -765,6 +913,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readSound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sound"];
+                };
+            };
+        };
+    };
+    saveSound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Sound"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sound"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -21,7 +21,7 @@ from slopstar_api.processing.song import (
     Provenance,
     SongDocument,
 )
-from slopstar_api.processing.song_files import SongFiles
+from slopstar_api.processing.song_files import COVER, SongFiles
 from slopstar_worker import models
 from slopstar_worker.charting import PitchTrack, Word, make_lines, make_notes
 
@@ -78,6 +78,13 @@ def _duration_ms(path: Path) -> int:
     return int(float(result.stdout) * 1000)
 
 
+def _write_cover(video: Path, cover: Path, duration_ms: int) -> None:
+    """Pick a typical picture from the middle, because videos often start and end in black."""
+    command = ["ffmpeg", "-v", "error", "-y", "-ss", f"{duration_ms / 3000:.3f}", "-i", str(video)]
+    command += ["-vf", "thumbnail=50,scale=640:-2", "-frames:v", "1", "-q:v", "4", str(cover)]
+    subprocess.run(command, check=True, timeout=120)
+
+
 class AssembleStage:
     """Write lyrics, notes and media and publish them together."""
 
@@ -100,7 +107,9 @@ class AssembleStage:
             command += ["-movflags", "+faststart", str(prepared / name)]
         if run_watched(context, command) != 0:
             raise RuntimeError("Media could not be written")
-        self._songs.publish(self._document(context, prepared, media), prepared)
+        document = self._document(context, prepared, media)
+        _write_cover(prepared / media.video, prepared / COVER, document.duration_ms)
+        self._songs.publish(document, prepared)
 
     def _document(self, context: StageContext, prepared: Path, media: Media) -> SongDocument:
         recognized = json.loads((context.workspace / models.WORDS).read_text())

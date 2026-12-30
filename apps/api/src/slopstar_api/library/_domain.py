@@ -23,6 +23,10 @@ class UnknownEntryError(Exception):
     """The library does not contain this video."""
 
 
+class NowPlayingError(Exception):
+    """The song is part of the current round."""
+
+
 class NotFailedError(Exception):
     """Only failed entries can be retried."""
 
@@ -42,6 +46,7 @@ class LibraryEntry:
     stage: str | None = None
     progress: float | None = None
     error: str | None = None
+    duration_ms: int | None = None
 
     def __post_init__(self) -> None:
         if not VIDEO_ID.fullmatch(self.video_id):
@@ -57,6 +62,8 @@ class LibraryEntry:
             raise ValueError("Progress lies between 0 and 1 while processing")
         if (self.status is EntryStatus.FAILED) != (self.error is not None):
             raise ValueError("Exactly the failed status explains an error")
+        if self.duration_ms is not None and self.duration_ms <= 0:
+            raise ValueError("A duration is positive")
 
 
 class LibraryRepository(Protocol):
@@ -70,6 +77,9 @@ class LibraryRepository(Protocol):
 
     def advance(self, current: LibraryEntry, changed: LibraryEntry) -> bool:
         """Store changed preparation fields unless job, retries or status moved on meanwhile."""
+
+    def rename(self, video_id: str, title: str, artist: str) -> LibraryEntry:
+        """Store corrected names or raise UnknownEntryError."""
 
     def remove(self, video_id: str) -> None:
         """Delete an entry permanently or raise UnknownEntryError."""

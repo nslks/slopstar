@@ -85,6 +85,8 @@ class PublishedSongs(Protocol):
     def keep_only(self, video_ids: Iterable[str]) -> None:
         """Delete the files of all other songs."""
 
+    def duration_ms(self, video_id: str) -> int | None: ...
+
 
 class ExecutionQueue(PreparationRequests, Protocol):
     def waiting(self) -> set[PreparationJob]: ...
@@ -119,7 +121,7 @@ class PreparationService:
             workspace = self._workspaces.open(job)
             for stage in self._stages:
                 self._run(job, stage, workspace)
-            self._tracker.finish(job)
+            self._tracker.finish(job, self._songs.duration_ms(job.video_id))
         except SupersededError:
             logger.info("Stopped a superseded job for %s", job.video_id)
         except TransientPreparationError as error:

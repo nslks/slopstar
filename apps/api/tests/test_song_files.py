@@ -31,7 +31,12 @@ def test_serves_a_published_song_with_seekable_media(tmp_path: Path) -> None:
     assert client.get(url).json() == SONG.model_dump(by_alias=True)
     part = client.get(f"{url}/video.mp4", headers={"Range": "bytes=2-4"})
     assert (part.status_code, part.text) == (206, "234")
-    for missing in (f"{url}/song.json", f"{url}/..%2F..%2Fslopstar.db", "/api/songs/bbbbbbbbbbb"):
+    for missing in (
+        f"{url}/cover.jpg",
+        f"{url}/song.json",
+        f"{url}/..%2F..%2Fslopstar.db",
+        "/api/songs/bbbbbbbbbbb",
+    ):
         assert client.get(missing).status_code == 404
 
 
