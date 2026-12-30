@@ -14,7 +14,7 @@ def track(*parts: tuple[int, float | None]) -> PitchTrack:
 
 def test_converts_hertz_and_ignores_uncertain_frames() -> None:
     pitch = PitchTrack.from_hertz(
-        FRAME, np.array([440.0, 220.0, 880.0, 0.0]), np.array([0.9, 0.5, 0.1, 1.0])
+        FRAME, np.array([440.0, 220.0, 880.0, 0.0]), np.array([0.9, 0.3, 0.1, 1.0])
     ).pitch
     assert pitch[:2].tolist() == [69, 57]
     assert np.isnan(pitch[2:]).all()
@@ -66,9 +66,10 @@ def test_breaks_lines_at_pauses_and_length() -> None:
         ([(200, 60), (200, None), (200, 60)], [(0, 200, 60), (400, 600, 60)]),
         ([(300, 60), (10, 72), (290, 60)], [(0, 600, 60)]),
         ([(250, 60), (50, 61), (300, 60)], [(0, 600, 60)]),
+        ([(80, 60), (80, 61), (80, 62), (360, None)], [(0, 240, 61)]),
         ([(50, 60), (550, None)], []),
     ],
-    ids=["steady", "step", "gap", "octave error", "vibrato", "too short"],
+    ids=["steady", "step", "gap", "octave error", "vibrato", "glide", "too short"],
 )
 def test_derives_notes(
     frames: list[tuple[int, float | None]], expected: list[tuple[int, int, int]]
@@ -77,6 +78,13 @@ def test_derives_notes(
     lines = make_lines([[Word(" la", 0, 600)]], track((600, 60)), "en", 600)
     notes = make_notes(lines, pitch)
     assert [(n.start_ms, n.end_ms, n.pitch) for n in notes] == expected
+
+
+def test_moves_notes_far_from_their_surroundings_by_octaves() -> None:
+    words = [Word(" la", i * 200, (i + 1) * 200) for i in range(5)]
+    pitch = track((400, 60), (200, 86), (200, 72), (200, 36))
+    notes = make_notes(make_lines([words], pitch, "en", 1000), pitch)
+    assert [note.pitch for note in notes] == [60, 60, 62, 72, 48]
 
 
 def test_marks_the_longest_note_per_window_as_golden() -> None:

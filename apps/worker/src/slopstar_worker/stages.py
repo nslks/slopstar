@@ -65,7 +65,8 @@ class ModelStage:
         if code == models.DOWNLOAD_FAILED:
             raise TransientPreparationError(FailureReason.MODEL_UNAVAILABLE)
         if code == KILLED:
-            raise PreparationError(FailureReason.OUT_OF_MEMORY)
+            # Other programs may have used the memory, so a later attempt can succeed.
+            raise TransientPreparationError(FailureReason.OUT_OF_MEMORY)
         if code != 0:
             raise RuntimeError(f"Stage {self.name} exited with {code}")
         done.touch()

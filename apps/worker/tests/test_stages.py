@@ -8,7 +8,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from slopstar_api.processing import PreparationError, StageContext, SupersededError
+from slopstar_api.processing import (
+    PreparationError,
+    StageContext,
+    SupersededError,
+    TransientPreparationError,
+)
 from slopstar_api.processing.song_files import SongFiles
 from slopstar_worker import models
 from slopstar_worker.stages import AssembleStage, ModelStage, run_watched
@@ -72,6 +77,18 @@ def test_publishes_a_complete_song(workspace: Path, tmp_path: Path) -> None:
     assert found == {"video.mp4": "h264", "backing.m4a": "aac", "vocals.m4a": "aac"}
 
 
+def test_publishing_again_after_an_interruption_works(workspace: Path, tmp_path: Path) -> None:
+    songs = SongFiles(tmp_path)
+    AssembleStage(songs).run(context(workspace))
+    first = songs.read(VIDEO)
+    # The worker stopped before the entry became ready, or halfway through a replacement.
+    (tmp_path / "songs" / VIDEO).rename(tmp_path / "songs" / f".{VIDEO}")
+    assert songs.read(VIDEO) is None
+    AssembleStage(songs).run(context(workspace))
+    assert songs.read(VIDEO) == first
+    assert [path.name for path in (tmp_path / "songs").iterdir()] == [VIDEO]
+
+
 def test_a_song_without_singing_is_not_published(workspace: Path, tmp_path: Path) -> None:
     write_pitch(workspace, confidence=0.1)
     with pytest.raises(PreparationError) as caught:
@@ -93,8 +110,8 @@ def stage_running(code: str) -> ModelStage:
         ("import os; os.kill(os.getpid(), 9)", "out_of_memory"),
     ],
 )
-def test_explains_model_failures(tmp_path: Path, code: str, reason: str) -> None:
-    with pytest.raises(PreparationError) as caught:
+def test_retries_model_failures_that_can_pass(tmp_path: Path, code: str, reason: str) -> None:
+    with pytest.raises(TransientPreparationError) as caught:
         stage_running(code).run(context(tmp_path))
     assert caught.value.reason == reason
 

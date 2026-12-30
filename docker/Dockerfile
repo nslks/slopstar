@@ -45,8 +45,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libgomp1
 # yt-dlp runs YouTube's player scripts in this sandboxed JavaScript runtime.
 COPY --from=denoland/deno:bin@sha256:dcadea25f8b10026c9242f00d966e51563ef3adaee5d25cc9d2ae416835980c6 /deno /usr/local/bin/deno
 COPY --from=worker-build /venv /venv
-# Model weights are downloaded once into the data volume.
-ENV HOME=/tmp HF_HOME=/data/cache/models HF_HUB_DISABLE_TELEMETRY=1 TORCH_HOME=/data/cache/models
+# Model weights are downloaded once into the data volume. The threshold returns freed
+# memory at once, which halves the need of the lyrics model after loading.
+ENV HOME=/tmp HF_HOME=/data/cache/models HF_HUB_DISABLE_TELEMETRY=1 TORCH_HOME=/data/cache/models MALLOC_MMAP_THRESHOLD_=1048576
 USER slopstar
 CMD ["python", "-m", "slopstar_worker.main"]
 

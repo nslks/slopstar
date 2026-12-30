@@ -10,10 +10,12 @@ from numpy.typing import NDArray
 
 from slopstar_api.processing.song import Line, Note, Syllable
 
-VOICED = 0.5
+VOICED = 0.3
 MIN_VOICED_SHARE = 0.1  # below this, recognized text over instruments is invented
 MIN_SYLLABLE_MS = 60
 MIN_NOTE_MS = 100
+MIN_GLIDE_MS = 60  # shorter voiced parts say nothing about the melody
+NEIGHBORS = 8
 MAX_LINE_LENGTH = 42
 LINE_GAP_MS = 1500
 GOLDEN_WINDOW_MS = 30_000
@@ -162,6 +164,23 @@ def _smooth(frames: NDArray[np.float64]) -> NDArray[np.float64]:
     return result
 
 
+def _fold_octaves(notes: list[tuple[int, int, int]]) -> list[tuple[int, int, int]]:
+    """Move notes that lie more than an octave off their surroundings.
+
+    Such jumps are almost always detection errors. Scoring ignores octaves anyway.
+    """
+    result = []
+    for index, (start, end, pitch) in enumerate(notes):
+        nearby = notes[max(0, index - NEIGHBORS) : index + NEIGHBORS + 1]
+        center = float(np.median([note[2] for note in nearby]))
+        while pitch - center > 12:
+            pitch -= 12
+        while center - pitch > 12:
+            pitch += 12
+        result.append((start, end, pitch))
+    return result
+
+
 def make_notes(lines: Sequence[Line], track: PitchTrack) -> list[Note]:
     """Derive at least one note per clearly sung syllable and mark golden notes."""
     shortest = max(1, round(MIN_NOTE_MS / track.frame_ms))
@@ -169,12 +188,19 @@ def make_notes(lines: Sequence[Line], track: PitchTrack) -> list[Note]:
     for line in lines:
         for syllable in line.syllables:
             first, frames = track.between(syllable.start_ms, syllable.end_ms)
-            for start, end, pitch in _stable_runs(_smooth(frames), shortest):
+            runs = _stable_runs(_smooth(frames), shortest)
+            voiced = np.flatnonzero(~np.isnan(frames))
+            if not runs and len(voiced) * track.frame_ms >= MIN_GLIDE_MS:
+                # A glide has no stable semitone, so its middle stands for the syllable.
+                middle = round(float(np.median(frames[voiced])))
+                runs = [(int(voiced[0]), int(voiced[-1]) + 1, middle)]
+            for start, end, pitch in runs:
                 start_ms = max(syllable.start_ms, round((first + start) * track.frame_ms))
                 end_ms = min(syllable.end_ms, round((first + end) * track.frame_ms))
-                if end_ms > start_ms and 0 <= pitch <= 127:
+                if end_ms > start_ms:
                     found.append((start_ms, end_ms, pitch))
 
+    found = _fold_octaves(found)
     golden: dict[int, tuple[int, int, int]] = {}
     for note in found:
         window = note[0] // GOLDEN_WINDOW_MS
