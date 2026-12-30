@@ -15,6 +15,7 @@ from slopstar_api.library.storage import SqlLibraryRepository
 from slopstar_api.main import Services, create_app
 from slopstar_api.processing.song_files import SongFiles
 from slopstar_api.session import GameSession
+from slopstar_api.settings.storage import SqlSettingsRepository
 
 Connect = Callable[..., TestClient]
 
@@ -49,15 +50,20 @@ def connect_services(tmp_path: Path, engine: Engine) -> Connect:
     """Build the application on a temporary data folder. Arguments replace its services."""
 
     def build(web_dir: str | None = None, **changes: Any) -> TestClient:
+        songs = SongFiles(tmp_path)
+        session = GameSession()
         services = Services(
             probe=NoProbe(),
             library=LibraryService(
                 SqlLibraryRepository(engine),
                 OEmbedMetadataSource(httpx.MockTransport(offline)),
                 NoRequests(),
+                songs,
+                session,
             ),
-            songs=SongFiles(tmp_path),
-            session=GameSession(),
+            songs=songs,
+            session=session,
+            settings=SqlSettingsRepository(engine),
         )
         app = create_app(replace(services, **changes), web_dir)
         return TestClient(app, base_url="http://localhost:4040")

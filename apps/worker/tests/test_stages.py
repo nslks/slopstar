@@ -74,6 +74,9 @@ def test_publishes_a_complete_song(workspace: Path, tmp_path: Path) -> None:
         path = songs.media(VIDEO, name)
         assert path
         found[name] = streams(path)
+    cover = songs.media(VIDEO, "cover.jpg")
+    assert cover
+    assert streams(cover) == "mjpeg"
     assert found == {"video.mp4": "h264", "backing.m4a": "aac", "vocals.m4a": "aac"}
 
 

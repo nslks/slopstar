@@ -13,6 +13,7 @@ from slopstar_api.library import (
     LibraryEntry,
     LibraryService,
     NotFailedError,
+    NowPlayingError,
     UnknownEntryError,
 )
 from slopstar_api.library.events import snapshots
@@ -35,6 +36,11 @@ class NewEntry(_Model):
     artist: Label
 
 
+class EntryNames(_Model):
+    title: Label
+    artist: Label
+
+
 class Entry(_Model):
     video_id: str
     title: str
@@ -44,6 +50,7 @@ class Entry(_Model):
     stage: str | None
     progress: float | None
     error: str | None
+    duration_ms: int | None
 
 
 class Suggestion(_Model):
@@ -60,7 +67,7 @@ class Preview(_Model):
 
 
 class Problem(BaseModel):
-    detail: Literal["invalid_link", "not_failed", "unknown_entry"]
+    detail: Literal["invalid_link", "not_failed", "now_playing", "unknown_entry"]
 
 
 INVALID_LINK: dict[int | str, dict[str, Any]] = {
@@ -72,6 +79,10 @@ UNKNOWN_ENTRY: dict[int | str, dict[str, Any]] = {
 
 NOT_FAILED: dict[int | str, dict[str, Any]] = {
     409: {"model": Problem, "description": "Only failed entries can be retried"}
+}
+
+NOW_PLAYING: dict[int | str, dict[str, Any]] = {
+    409: {"model": Problem, "description": "The song is part of the current round"}
 }
 
 
@@ -138,6 +149,27 @@ def create_router(library: LibraryService) -> APIRouter:
         if entry is None:
             raise HTTPException(404, "unknown_entry")
         return _entry(entry)
+
+    @router.patch("/entries/{video_id}", operation_id="renameEntry", responses={**UNKNOWN_ENTRY})
+    def rename(video_id: str, names: EntryNames) -> Entry:
+        try:
+            return _entry(library.rename(video_id, names.title, names.artist))
+        except UnknownEntryError as error:
+            raise HTTPException(404, "unknown_entry") from error
+
+    @router.delete(
+        "/entries/{video_id}",
+        operation_id="deleteEntry",
+        status_code=204,
+        responses={**UNKNOWN_ENTRY, **NOW_PLAYING},
+    )
+    def remove(video_id: str) -> None:
+        try:
+            library.remove(video_id)
+        except UnknownEntryError as error:
+            raise HTTPException(404, "unknown_entry") from error
+        except NowPlayingError as error:
+            raise HTTPException(409, "now_playing") from error
 
     @router.post(
         "/entries/{video_id}/retry",

@@ -41,6 +41,7 @@ export function entry(changes: Partial<Entry> = {}): Entry {
     stage: null,
     progress: null,
     error: null,
+    durationMs: null,
     ...changes,
   };
 }

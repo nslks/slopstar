@@ -6,6 +6,7 @@ from slopstar_api.library._domain import (
     LibraryEntry,
     LibraryRepository,
     NotFailedError,
+    NowPlayingError,
     UnknownEntryError,
 )
 from slopstar_api.library._links import InvalidLinkError, parse_video_id
@@ -22,9 +23,16 @@ from slopstar_api.library._preparation import (
     PreparationTracker,
     job_of,
 )
-from slopstar_api.library._service import LibraryService, LinkPreview, Submission
+from slopstar_api.library._service import (
+    CurrentRound,
+    LibraryService,
+    LinkPreview,
+    StoredSongs,
+    Submission,
+)
 
 __all__ = [
+    "CurrentRound",
     "DuplicateEntryError",
     "EntryStatus",
     "InvalidLinkError",
@@ -35,9 +43,11 @@ __all__ = [
     "MetadataSource",
     "MetadataUnavailableError",
     "NotFailedError",
+    "NowPlayingError",
     "PreparationJob",
     "PreparationRequests",
     "PreparationTracker",
+    "StoredSongs",
     "Submission",
     "SuggestedMetadata",
     "UnknownEntryError",

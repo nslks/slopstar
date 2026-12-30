@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from typing import Protocol
 from uuid import uuid4
 
 from slopstar_api.library._domain import (
@@ -11,6 +12,7 @@ from slopstar_api.library._domain import (
     LibraryEntry,
     LibraryRepository,
     NotFailedError,
+    NowPlayingError,
     UnknownEntryError,
 )
 from slopstar_api.library._links import parse_video_id
@@ -38,6 +40,18 @@ class Submission:
     created: bool
 
 
+class StoredSongs(Protocol):
+    """Files of prepared songs."""
+
+    def delete(self, video_id: str) -> None: ...
+
+    def duration_ms(self, video_id: str) -> int | None: ...
+
+
+class CurrentRound(Protocol):
+    def is_playing(self, video_id: str) -> bool: ...
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
@@ -48,11 +62,15 @@ class LibraryService:
         repository: LibraryRepository,
         metadata: MetadataSource,
         requests: PreparationRequests,
+        songs: StoredSongs,
+        current_round: CurrentRound,
         now: Callable[[], datetime] = _now,
     ) -> None:
         self._repository = repository
         self._metadata = metadata
         self._requests = requests
+        self._songs = songs
+        self._round = current_round
         self._now = now
 
     def entries(self) -> list[LibraryEntry]:
@@ -106,3 +124,20 @@ class LibraryService:
             raise NotFailedError(video_id)
         self._requests.request(job_of(queued))
         return queued
+
+    def rename(self, video_id: str, title: str, artist: str) -> LibraryEntry:
+        return self._repository.rename(video_id, title, artist)
+
+    def remove(self, video_id: str) -> None:
+        """Delete an entry and its files permanently. A running job stops by itself."""
+        if self._round.is_playing(video_id):
+            raise NowPlayingError(video_id)
+        self._repository.remove(video_id)
+        self._songs.delete(video_id)
+
+    def fill_durations(self) -> None:
+        """Add the duration to songs that an earlier version prepared."""
+        for entry in self._repository.list():
+            if entry.status is EntryStatus.READY and entry.duration_ms is None:
+                duration_ms = self._songs.duration_ms(entry.video_id)
+                self._repository.advance(entry, replace(entry, duration_ms=duration_ms))

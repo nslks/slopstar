@@ -17,6 +17,8 @@ from slopstar_api.library.http import create_router
 from slopstar_api.library.oembed import OEmbedMetadataSource
 from slopstar_api.library.storage import SqlLibraryRepository
 from slopstar_api.processing.rq_queue import RqPreparationQueue
+from slopstar_api.processing.song_files import SongFiles
+from slopstar_api.session import GameSession
 
 
 @pytest.fixture(autouse=True)
@@ -44,7 +46,11 @@ def test_event_data_equals_the_rest_snapshot(tmp_path: Path) -> None:
     upgrade(engine)
     offline = httpx.MockTransport(lambda _: httpx.Response(404))
     service = LibraryService(
-        SqlLibraryRepository(engine), OEmbedMetadataSource(offline), RqPreparationQueue(Redis())
+        SqlLibraryRepository(engine),
+        OEmbedMetadataSource(offline),
+        RqPreparationQueue(Redis()),
+        SongFiles(tmp_path),
+        GameSession(),
     )
     router = create_router(service)
     app = FastAPI()

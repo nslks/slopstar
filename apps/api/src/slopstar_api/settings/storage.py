@@ -1,5 +1,6 @@
 """SQLite storage for sound preferences."""
 
+import logging
 from dataclasses import asdict, fields
 
 from sqlalchemy import Engine
@@ -7,6 +8,8 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from slopstar_api.database import Base
 from slopstar_api.settings._domain import SoundSettings
+
+logger = logging.getLogger(__name__)
 
 ONLY_ROW = 1
 
@@ -33,11 +36,17 @@ class SqlSettingsRepository:
         self._engine = engine
 
     def load(self) -> SoundSettings:
-        with Session(self._engine) as session:
-            row = session.get(SoundSettingsRow, ONLY_ROW)
-            if row is None:
-                return SoundSettings()
-            return SoundSettings(**{f.name: getattr(row, f.name) for f in fields(SoundSettings)})
+        try:
+            with Session(self._engine) as session:
+                row = session.get(SoundSettingsRow, ONLY_ROW)
+                if row is None:
+                    return SoundSettings()
+                names = (field.name for field in fields(SoundSettings))
+                return SoundSettings(**{name: getattr(row, name) for name in names})
+        except (TypeError, ValueError):
+            # Damaged preferences must not keep anyone from playing. Saving repairs them.
+            logger.warning("Ignored damaged sound preferences")
+            return SoundSettings()
 
     def save(self, settings: SoundSettings) -> None:
         with Session(self._engine) as session, session.begin():

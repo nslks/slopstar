@@ -30,6 +30,7 @@ class LibraryEntryRow(Base):
     stage: Mapped[str | None]
     progress: Mapped[float | None]
     error: Mapped[str | None]
+    duration_ms: Mapped[int | None]
 
 
 def _to_row(entry: LibraryEntry) -> LibraryEntryRow:
@@ -45,6 +46,7 @@ def _to_row(entry: LibraryEntry) -> LibraryEntryRow:
         stage=entry.stage,
         progress=entry.progress,
         error=entry.error,
+        duration_ms=entry.duration_ms,
     )
 
 
@@ -61,6 +63,7 @@ def _to_entry(row: LibraryEntryRow) -> LibraryEntry:
         stage=row.stage,
         progress=row.progress,
         error=row.error,
+        duration_ms=row.duration_ms,
     )
 
 
@@ -104,11 +107,20 @@ class SqlLibraryRepository:
                 stage=changed.stage,
                 progress=changed.progress,
                 error=changed.error,
+                duration_ms=changed.duration_ms,
             )
             .returning(LibraryEntryRow.video_id)
         )
         with Session(self._engine) as session, session.begin():
             return session.scalar(statement) is not None
+
+    def rename(self, video_id: str, title: str, artist: str) -> LibraryEntry:
+        with Session(self._engine) as session, session.begin():
+            row = session.get(LibraryEntryRow, video_id)
+            if row is None:
+                raise UnknownEntryError(video_id)
+            row.title, row.artist = title, artist
+            return _to_entry(row)
 
     def remove(self, video_id: str) -> None:
         statement = (

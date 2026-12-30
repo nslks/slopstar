@@ -139,3 +139,16 @@ def test_database_rejects_volumes_out_of_range(engine: Engine) -> None:
     SqlSettingsRepository(engine).save(SoundSettings())
     with pytest.raises(IntegrityError), engine.begin() as connection:
         connection.execute(text("UPDATE sound_settings SET master = 101"))
+
+
+@pytest.mark.parametrize("damage", ["master = 500", "vocals = 'loud'"])
+def test_damaged_settings_fall_back_to_the_defaults(engine: Engine, damage: str) -> None:
+    settings = SqlSettingsRepository(engine)
+    settings.save(SoundSettings(master=10))
+    with engine.connect() as connection:
+        connection.execute(text("PRAGMA ignore_check_constraints = ON"))
+        connection.execute(text(f"UPDATE sound_settings SET {damage}"))
+        connection.commit()
+    assert settings.load() == SoundSettings()
+    settings.save(SoundSettings(master=20))
+    assert settings.load() == SoundSettings(master=20)
