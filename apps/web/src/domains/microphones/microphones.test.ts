@@ -7,6 +7,7 @@ class FakeTrack {
   readyState = "live";
   onended: (() => void) | null = null;
   stop = vi.fn();
+  getSettings = () => ({ latency: 0.01 });
 }
 
 class FakeNode {
@@ -114,10 +115,13 @@ it("opens inputs without voice processing and passes on their readings", async (
   });
   expect(addModule).toHaveBeenCalledOnce();
   const heard = vi.fn();
-  microphones.onReading = heard;
-  const data = { start: 4, end: 4.01, pitch: 60, level: 0.5 };
-  FakeNode.instances.find(({ port }) => port.onmessage)?.port.onmessage?.({ data });
-  expect(heard).toHaveBeenCalledExactlyOnceWith("a", data, 5);
+  const stop = microphones.listen(heard);
+  const data = { start: 4, end: 4.5, pitch: 60, level: 0.5 };
+  const node = FakeNode.instances.find(({ port }) => port.onmessage);
+  node?.port.onmessage?.({ data });
+  stop();
+  node?.port.onmessage?.({ data });
+  expect(heard).toHaveBeenCalledExactlyOnceWith("a", { ...data, start: 3.99, end: 4.49 }, 5);
   expect([microphones.level("a"), microphones.level("b")]).toEqual([0.5, 0]);
 });
 

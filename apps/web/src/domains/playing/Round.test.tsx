@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { Snapshot } from "../microphones";
+import type { Reading, Snapshot } from "../microphones";
 import type { Singer } from "./domain/singers";
 import { Round } from "./Round";
 
@@ -12,7 +12,11 @@ const microphones = {
   reconnect: vi.fn(),
   requestAccess: vi.fn(() => Promise.resolve()),
   level: () => 0.1,
+  listen: vi.fn<(hear: Hear) => () => void>(),
 };
+type Hear = (deviceId: string, reading: Reading, now: number) => void;
+let hear: Hear | null;
+
 let snapshot: Snapshot;
 vi.mock("../microphones", () => ({ useMicrophones: () => [microphones, snapshot] }));
 
@@ -42,6 +46,13 @@ const play = vi.fn<() => Promise<void>>();
 const pause = vi.fn<() => void>();
 
 beforeEach(() => {
+  hear = null;
+  microphones.listen.mockImplementation((listener) => {
+    hear = listener;
+    return () => {
+      hear = null;
+    };
+  });
   snapshot = {
     access: "granted",
     devices: [
@@ -53,7 +64,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   play.mockReset().mockResolvedValue();
   pause.mockReset();
-  // jsdom has no media playback.
+  // jsdom has no media playback and no canvas.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(play);
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(pause);
   vi.stubGlobal(
@@ -74,10 +86,17 @@ async function open(onLeave = vi.fn(), initial = [SINGER]) {
     const [singers, setSingers] = useState(initial);
     return <Round entry={ENTRY} singers={singers} onSingers={setSingers} onLeave={onLeave} />;
   }
-  const { container } = render(<Page />);
+  const { container, rerender } = render(<Page />);
   await act(() => vi.advanceTimersByTimeAsync(0));
   const [backing] = container.querySelectorAll("audio");
-  return { onLeave, backing: backing as HTMLAudioElement };
+  return {
+    onLeave,
+    backing: backing as HTMLAudioElement,
+    update: (next: Snapshot) => {
+      snapshot = next;
+      rerender(<Page />);
+    },
+  };
 }
 
 function press(name: string) {
@@ -96,7 +115,7 @@ it("counts down, plays and shows the results", async () => {
   await wait(1000);
   expect(play).toHaveBeenCalledTimes(3);
   fireEvent.ended(backing);
-  expect(screen.getByText("Finished")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Results" })).toBeTruthy();
   press("Sing again");
   expect(screen.getByRole("timer")).toBeTruthy();
 });
@@ -198,4 +217,92 @@ it("keeps a disconnected microphone visible and offers to try again", async () =
   expect(startButton().disabled).toBe(true);
   press("Try again");
   expect(microphones.reconnect).toHaveBeenCalledWith("usb");
+});
+
+/** Sing for one second from a position. The audio clock runs 100 seconds ahead. */
+function sing(backing: HTMLAudioElement, from: number, pitch: number | null, deviceId = "usb") {
+  for (let step = 0; step < 100; step += 1) {
+    const start = from + step / 100;
+    backing.currentTime = start + 0.01;
+    act(() => {
+      hear?.(
+        deviceId,
+        { start: start + 100, end: start + 100.01, pitch, level: 0.3 },
+        start + 100.01,
+      );
+    });
+  }
+}
+
+const points = () => screen.getAllByTestId("points").map(({ textContent }) => textContent);
+
+it("scores while playing, keeps the points over a pause and clears them on restart", async () => {
+  const { backing } = await open();
+  press("Start");
+  await wait(3000);
+  sing(backing, 1, 72);
+  await wait(50);
+  expect(points()).toEqual(["10"]);
+  press("Pause");
+  expect(hear).toBeNull();
+  press("Resume");
+  sing(backing, 1, 72);
+  await wait(50);
+  expect(points()).toEqual(["10"]);
+  fireEvent.ended(backing);
+  const cells = screen.getAllByRole("cell").map(({ textContent }) => textContent);
+  expect(cells).toEqual(["1", "Ada", "10", "100%", "0 of 0", "Normal"]);
+  press("Sing again");
+  await wait(3050);
+  expect(points()).toEqual(["0"]);
+});
+
+const DUET: Singer[] = [SINGER, { slot: 1, name: "Bob", deviceId: "usb2", difficulty: "hard" }];
+
+it("ranks several singers by their own microphone", async () => {
+  snapshot = { ...snapshot, inputs: { usb: "open", usb2: "open" } };
+  const { backing } = await open(vi.fn(), DUET);
+  press("Start");
+  await wait(3000);
+  sing(backing, 1, 60, "usb2");
+  fireEvent.ended(backing);
+  const rows = screen.getAllByRole("row").slice(1);
+  expect(rows.map(({ textContent }) => textContent)).toEqual([
+    "1Bob · Winner10100%0 of 0Hard",
+    "2Ada00%0 of 0Normal",
+  ]);
+});
+
+it("pauses when a microphone is lost and continues without its singer", async () => {
+  const both: Snapshot = { ...snapshot, inputs: { usb: "open", usb2: "open" } };
+  snapshot = both;
+  const { backing, update } = await open(vi.fn(), DUET);
+  press("Start");
+  await wait(3000);
+  sing(backing, 1, 60);
+  update({ ...both, inputs: { usb: "open", usb2: "lost" } });
+  expect(screen.getByText("Paused")).toBeTruthy();
+  const resume = () => screen.getByRole<HTMLButtonElement>("button", { name: "Resume" });
+  expect(resume().disabled).toBe(true);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.getByText("Paused")).toBeTruthy();
+  press("Reconnect Bob");
+  expect(microphones.reconnect).toHaveBeenCalledWith("usb2");
+  press("Continue without Bob");
+  expect(resume().disabled).toBe(false);
+  press("Resume");
+  await wait(50);
+  expect(points()).toEqual(["10"]);
+});
+
+it("does not offer to continue without the last singer", async () => {
+  const { update } = await open();
+  press("Start");
+  await wait(3000);
+  update({ ...snapshot, inputs: { usb: "lost" } });
+  expect(screen.getByRole("button", { name: "Reconnect Ada" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Continue without Ada" })).toBeNull();
+  update({ ...snapshot, inputs: { usb: "open" } });
+  press("Resume");
+  expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
 });

@@ -66,9 +66,19 @@ def test_breaks_lines_at_pauses_and_length() -> None:
         ([(300, 60), (10, 72), (290, 60)], [(0, 600, 60)]),
         ([(250, 60), (50, 61), (300, 60)], [(0, 600, 60)]),
         ([(80, 60), (80, 61), (80, 62), (360, None)], [(0, 240, 61)]),
+        ([(30, 60), (300, None), (40, 63), (40, 64), (190, None)], [(330, 410, 64)]),
         ([(50, 60), (550, None)], []),
     ],
-    ids=["steady", "step", "gap", "octave error", "vibrato", "glide", "too short"],
+    ids=[
+        "steady",
+        "step",
+        "gap",
+        "octave error",
+        "vibrato",
+        "glide",
+        "silence inside",
+        "too short",
+    ],
 )
 def test_derives_notes(
     frames: list[tuple[int, float | None]], expected: list[tuple[int, int, int]]

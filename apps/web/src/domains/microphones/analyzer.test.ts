@@ -41,13 +41,26 @@ it.each([
   expect(settled(analyze(sample)).every(({ pitch }) => pitch === null)).toBe(true);
 });
 
-it("reports no pitch for noise", () => {
+function noise() {
   let seed = 1;
-  const noise = () => {
+  return () => {
     seed = (seed * 16_807) % 2_147_483_647;
     return 0.4 * (seed / 2_147_483_647 - 0.5);
   };
-  const heard = settled(analyze(noise)).filter(({ pitch }) => pitch !== null);
+}
+
+it("holds the pitch over a short consonant but not over silence or long noise", () => {
+  const hiss = noise();
+  const pitchAt = (gap: () => number, seconds: number) =>
+    analyze((now) => (now < 0.5 ? tone(220, 0.3)(now) : gap())).find(({ end }) => end >= seconds)
+      ?.pitch;
+  expect(pitchAt(hiss, 0.56)).toBeCloseTo(57, 0);
+  expect(pitchAt(hiss, 0.7)).toBeNull();
+  expect(pitchAt(() => 0, 0.56)).toBeNull();
+});
+
+it("reports no pitch for noise", () => {
+  const heard = settled(analyze(noise())).filter(({ pitch }) => pitch !== null);
   expect(heard).toEqual([]);
 });
 

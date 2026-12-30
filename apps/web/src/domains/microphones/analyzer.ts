@@ -5,7 +5,9 @@ const WINDOW = 2048;
 const HOP = 512;
 /** Quieter input is silence, so room noise and distant speakers do not score. */
 const MIN_LEVEL = 0.01;
-const MIN_CLARITY = 0.7;
+const MIN_CLARITY = 0.5;
+/** Consonants interrupt the tone, so the last pitch holds this long while the voice goes on. */
+const HOLD_SECONDS = 0.1;
 const MIN_HERTZ = 60;
 const MAX_HERTZ = 1200;
 
@@ -25,6 +27,7 @@ export class Analyzer {
   readonly #detector = PitchDetector.forFloat32Array(WINDOW);
   readonly #window = new Float32Array(WINDOW);
   #pending = 0;
+  #held: { pitch: number; until: number } | null = null;
 
   constructor(sampleRate: number) {
     this.#sampleRate = sampleRate;
@@ -41,12 +44,25 @@ export class Analyzer {
     const half = this.#pending / 2;
     this.#pending = 0;
     const level = Math.sqrt(this.#window.reduce((sum, value) => sum + value * value, 0) / WINDOW);
+    const end = (middle + half) / this.#sampleRate;
     return {
       start: (middle - half) / this.#sampleRate,
-      end: (middle + half) / this.#sampleRate,
-      pitch: level < MIN_LEVEL ? null : this.#detect(),
+      end,
+      pitch: level < MIN_LEVEL ? this.#release() : this.#sustain(end),
       level,
     };
+  }
+
+  #release(): null {
+    this.#held = null;
+    return null;
+  }
+
+  #sustain(end: number): number | null {
+    const pitch = this.#detect();
+    if (pitch !== null) this.#held = { pitch, until: end + HOLD_SECONDS };
+    else if (this.#held && end > this.#held.until) this.#held = null;
+    return this.#held?.pitch ?? null;
   }
 
   #detect(): number | null {
