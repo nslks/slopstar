@@ -28,7 +28,7 @@ test: web-tools python-tools
 
 lint: web-tools python-tools
 	$(WEB) pnpm lint
-	$(PYTHON) ruff check .
+	$(PYTHON) sh -c "ruff check . && lint-imports --no-cache"
 
 format: web-tools python-tools
 	docker run --rm --volume "$(CURDIR):/src" --workdir /src slopstar-web-tools /app/node_modules/.bin/prettier --write .

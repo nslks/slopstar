@@ -7,4 +7,17 @@ Use the same boundaries in TypeScript and Python. A small context may stay in a 
 - Presentation maps requests and UI actions into use cases. Keep Pydantic transport models and generated API types at the boundary.
 - Import another context through its published interface. Never reach into another context’s tables, private modules or component state. Avoid cycles and business logic in shared helpers.
 
+## Layout
+
+| Workspace | Convention |
+| --- | --- |
+| Python context | A package in `slopstar_api`. `__init__.py` is its published interface. `_domain.py` holds its rules. Names with a leading underscore are private. |
+| Python storage | `storage.py` in the context. Only the startup modules `slopstar_api.main` and `slopstar_worker.main` import it. |
+| Web context | A folder in `apps/web/src/domains`. `index.ts` is its published interface. `domain/` holds its rules. |
+| Game engine | `packages/game-engine/src` imports nothing outside itself. |
+
+## Enforcement
+
+`make lint` runs Import Linter with the contracts in [pyproject.toml](../../pyproject.toml) and dependency-cruiser with [its rules](../../.dependency-cruiser.js). `make test` adds deliberate violations to isolated copies and expects each rule to reject them. New contexts are covered as long as they follow the layout. Add each new Python framework or model library to the forbidden list for domain code.
+
 Use dependency-cruiser for TypeScript and Import Linter for Python. Include failing examples for domain-to-framework and cross-context private imports in isolated rule tests. Check a permitted adapter-to-port dependency too. A new exception requires an explicit design review.
