@@ -3,16 +3,22 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from redis import Redis
 
 from slopstar_api.database import open_database
 from slopstar_api.library import LibraryService
 from slopstar_api.library.oembed import OEmbedMetadataSource
 from slopstar_api.library.storage import SqlLibraryRepository
 from slopstar_api.main import create_app
+from slopstar_api.processing.rq_queue import RqPreparationQueue
 from slopstar_api.queue import QueueProbe, connect_for_requests
 
 # Health checks never touch the library.
-LIBRARY = LibraryService(SqlLibraryRepository(open_database(Path("/tmp"))), OEmbedMetadataSource())
+LIBRARY = LibraryService(
+    SqlLibraryRepository(open_database(Path("/tmp"))),
+    OEmbedMetadataSource(),
+    RqPreparationQueue(Redis()),
+)
 
 
 class FakeProbe:

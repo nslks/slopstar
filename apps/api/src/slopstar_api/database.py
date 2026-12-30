@@ -8,6 +8,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import DateTime, Dialect, Engine, create_engine, event
 from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.pool import NullPool
 from sqlalchemy.types import TypeDecorator
 
 DATABASE_NAME = "slopstar.db"
@@ -39,7 +40,8 @@ def _configure(connection: Any, _record: object) -> None:
 
 def open_database(data_dir: Path) -> Engine:
     data_dir.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(f"sqlite:///{data_dir / DATABASE_NAME}")
+    # The worker forks for each job. SQLite connections must not cross a fork, so keep none open.
+    engine = create_engine(f"sqlite:///{data_dir / DATABASE_NAME}", poolclass=NullPool)
     event.listen(engine, "connect", _configure)
     return engine
 

@@ -12,6 +12,8 @@ from slopstar_api.database import open_database, upgrade
 from slopstar_api.library import (
     InvalidLinkError,
     LibraryService,
+    PreparationJob,
+    PreparationTracker,
     SuggestedMetadata,
     VideoDescription,
     parse_video_id,
@@ -24,6 +26,14 @@ from slopstar_api.main import create_app
 VIDEO = "abcdefghi-_"
 SONG = {"url": f"https://youtu.be/{VIDEO}", "title": "Song", "artist": "Band"}
 Handler = Callable[[httpx.Request], httpx.Response]
+
+
+class RecordedRequests:
+    def __init__(self) -> None:
+        self.jobs: list[PreparationJob] = []
+
+    def request(self, job: PreparationJob) -> None:
+        self.jobs.append(job)
 
 
 class NoProbe:
@@ -46,7 +56,10 @@ def connect(tmp_path: Path) -> Iterator[Callable[[Handler], TestClient]]:
     def build(handler: Handler) -> TestClient:
         metadata = OEmbedMetadataSource(httpx.MockTransport(handler))
         return TestClient(
-            create_app(NoProbe(), LibraryService(SqlLibraryRepository(engine), metadata))
+            create_app(
+                NoProbe(),
+                LibraryService(SqlLibraryRepository(engine), metadata, RecordedRequests()),
+            )
         )
 
     yield build
@@ -206,3 +219,28 @@ def test_reports_invalid_input(connect: Callable[[Handler], TestClient]) -> None
         assert client.post("/api/library/entries", json=SONG | change).status_code == 422
     missing = client.get("/api/library/entries/bbbbbbbbbbb")
     assert (missing.status_code, missing.json()) == (404, {"detail": "unknown_entry"})
+
+
+def test_only_failed_entries_can_be_retried(tmp_path: Path) -> None:
+    engine = open_database(tmp_path)
+    upgrade(engine)
+    repository = SqlLibraryRepository(engine)
+    requests = RecordedRequests()
+    metadata = OEmbedMetadataSource(httpx.MockTransport(found))
+    client = TestClient(create_app(NoProbe(), LibraryService(repository, metadata, requests)))
+    retry = f"/api/library/entries/{VIDEO}/retry"
+    assert client.post(retry).status_code == 404
+    client.post("/api/library/entries", json=SONG)
+    assert client.post(retry).json() == {"detail": "not_failed"}
+
+    [first] = requests.jobs
+    tracker = PreparationTracker(repository)
+    assert tracker.claim(first, "retrieve")
+    assert client.post(retry).status_code == 409
+    assert tracker.fail(first, "unsupported")
+    response = client.post(retry)
+    assert response.status_code == 202
+    assert (response.json()["status"], response.json()["error"]) == ("queued", None)
+    second = requests.jobs[-1]
+    assert second.job_id != first.job_id
+    assert tracker.claim(first, "retrieve") is None

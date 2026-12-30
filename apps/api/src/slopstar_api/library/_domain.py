@@ -23,6 +23,10 @@ class UnknownEntryError(Exception):
     """The library does not contain this video."""
 
 
+class NotFailedError(Exception):
+    """Only failed entries can be retried."""
+
+
 @dataclass(frozen=True, kw_only=True)
 class LibraryEntry:
     """One song, identified by its YouTube video ID."""
@@ -31,6 +35,9 @@ class LibraryEntry:
     title: str
     artist: str
     added_at: datetime
+    job_id: str
+    retries: int = 0
+    not_before: datetime | None = None
     status: EntryStatus = EntryStatus.QUEUED
     stage: str | None = None
     progress: float | None = None
@@ -41,6 +48,8 @@ class LibraryEntry:
             raise ValueError("Invalid video ID")
         if self.added_at.tzinfo is None:
             raise ValueError("added_at needs a time zone")
+        if self.not_before and self.status is not EntryStatus.QUEUED:
+            raise ValueError("Only a queued entry waits")
         processing = self.status is EntryStatus.PROCESSING
         if processing != (self.stage is not None):
             raise ValueError("Exactly the processing status names a stage")
@@ -59,8 +68,8 @@ class LibraryRepository(Protocol):
     def list(self) -> list[LibraryEntry]:
         """Return all entries, newest first."""
 
-    def update(self, entry: LibraryEntry) -> None:
-        """Replace an existing entry or raise UnknownEntryError."""
+    def advance(self, current: LibraryEntry, changed: LibraryEntry) -> bool:
+        """Store changed preparation fields unless job, retries or status moved on meanwhile."""
 
     def remove(self, video_id: str) -> None:
         """Delete an entry permanently or raise UnknownEntryError."""

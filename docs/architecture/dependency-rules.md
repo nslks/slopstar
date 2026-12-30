@@ -12,7 +12,7 @@ Use the same boundaries in TypeScript and Python. A small context may stay in a 
 | Workspace | Convention |
 | --- | --- |
 | Python context | A package in `slopstar_api`. `__init__.py` is its published interface. Names with a leading underscore are private and hold its rules and use cases, starting with `_domain.py`. They import no frameworks. |
-| Python adapters | `http.py`, `storage.py` and similar modules in the context. Only the startup modules `slopstar_api.main` and `slopstar_worker.main` import them. |
+| Python adapters | `http.py`, `storage.py` and similar modules in the context. Only the startup modules `slopstar_api.main`, `slopstar_worker.main` and `slopstar_worker.jobs` import them. |
 | Web context | A folder in `apps/web/src/domains`. `index.ts` is its published interface. `domain/` holds its rules. |
 | Game engine | `packages/game-engine/src` imports nothing outside itself. |
 

@@ -3,7 +3,7 @@
 import builtins
 from datetime import datetime
 
-from sqlalchemy import Engine, delete, select
+from sqlalchemy import Engine, delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -23,6 +23,9 @@ class LibraryEntryRow(Base):
     title: Mapped[str]
     artist: Mapped[str]
     added_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    job_id: Mapped[str]
+    retries: Mapped[int]
+    not_before: Mapped[datetime | None] = mapped_column(UtcDateTime)
     status: Mapped[str]
     stage: Mapped[str | None]
     progress: Mapped[float | None]
@@ -35,6 +38,9 @@ def _to_row(entry: LibraryEntry) -> LibraryEntryRow:
         title=entry.title,
         artist=entry.artist,
         added_at=entry.added_at,
+        job_id=entry.job_id,
+        retries=entry.retries,
+        not_before=entry.not_before,
         status=entry.status.value,
         stage=entry.stage,
         progress=entry.progress,
@@ -48,6 +54,9 @@ def _to_entry(row: LibraryEntryRow) -> LibraryEntry:
         title=row.title,
         artist=row.artist,
         added_at=row.added_at,
+        job_id=row.job_id,
+        retries=row.retries,
+        not_before=row.not_before,
         status=EntryStatus(row.status),
         stage=row.stage,
         progress=row.progress,
@@ -78,11 +87,28 @@ class SqlLibraryRepository:
                 _to_entry(row) for row in session.scalars(select(LibraryEntryRow).order_by(*order))
             ]
 
-    def update(self, entry: LibraryEntry) -> None:
+    def advance(self, current: LibraryEntry, changed: LibraryEntry) -> bool:
+        statement = (
+            update(LibraryEntryRow)
+            .where(
+                LibraryEntryRow.video_id == current.video_id,
+                LibraryEntryRow.job_id == current.job_id,
+                LibraryEntryRow.retries == current.retries,
+                LibraryEntryRow.status == current.status.value,
+            )
+            .values(
+                job_id=changed.job_id,
+                retries=changed.retries,
+                not_before=changed.not_before,
+                status=changed.status.value,
+                stage=changed.stage,
+                progress=changed.progress,
+                error=changed.error,
+            )
+            .returning(LibraryEntryRow.video_id)
+        )
         with Session(self._engine) as session, session.begin():
-            if session.get(LibraryEntryRow, entry.video_id) is None:
-                raise UnknownEntryError(entry.video_id)
-            session.merge(_to_row(entry))
+            return session.scalar(statement) is not None
 
     def remove(self, video_id: str) -> None:
         statement = (

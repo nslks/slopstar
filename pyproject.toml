@@ -54,6 +54,7 @@ source_modules = [
     "slopstar_api.*._domain",
     "slopstar_api.*._links",
     "slopstar_api.*._metadata",
+    "slopstar_api.*._preparation",
     "slopstar_api.*._service",
 ]
 forbidden_modules = [
@@ -68,6 +69,7 @@ forbidden_modules = [
     "slopstar_api.database",
     "slopstar_api.library.oembed",
     "slopstar_api.main",
+    "slopstar_api.processing.rq_queue",
     "slopstar_api.queue",
     "sqlalchemy",
     "starlette",
@@ -81,8 +83,13 @@ type = "private_modules"
 [[tool.importlinter.contracts]]
 name = "Only the startup modules choose adapters"
 type = "protected"
-protected_modules = ["slopstar_api.*.http", "slopstar_api.*.storage", "slopstar_api.library.oembed"]
-allowed_importers = ["slopstar_api.main", "slopstar_worker.main"]
+protected_modules = [
+    "slopstar_api.*.http",
+    "slopstar_api.*.storage",
+    "slopstar_api.library.oembed",
+    "slopstar_api.processing.rq_queue",
+]
+allowed_importers = ["slopstar_api.main", "slopstar_worker.main", "slopstar_worker.jobs"]
 
 [[tool.importlinter.contracts]]
 name = "The application does not depend on the worker"

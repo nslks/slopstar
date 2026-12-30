@@ -17,4 +17,4 @@ Keep MediaSource, VocalSeparator, LyricsProvider, LyricsAligner and PitchExtract
 
 Report stage names whenever a reliable percentage is unavailable. Reuse an intermediate only if retention is allowed and input, stage configuration and model versions still match. Invalidate affected downstream results. Distinguish incomplete temporary files from valid checkpoints.
 
-Retry transient failures at most three times after the initial attempt. Surface permanent errors immediately. Recover interrupted jobs at startup without resetting the retry budget. Offer manual retry and remove abandoned files. Do not reprocess a completed song on a model upgrade without an explicit request.
+Retry transient failures at most three times after the initial attempt, after 15 seconds, 1 minute and 5 minutes. An interruption counts as a transient failure. Surface permanent errors immediately. Recover interrupted jobs at startup without resetting the retry budget. Offer manual retry and remove abandoned files. Do not reprocess a completed song on a model upgrade without an explicit request.

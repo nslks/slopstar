@@ -11,6 +11,7 @@ VALID: dict[str, Any] = {
     "title": "Title",
     "artist": "Artist",
     "added_at": datetime(2026, 12, 30, tzinfo=UTC),
+    "job_id": "job",
 }
 
 
@@ -26,6 +27,7 @@ VALID: dict[str, Any] = {
         {"status": EntryStatus.PROCESSING, "stage": "separate", "progress": 1.1},
         {"status": EntryStatus.PROCESSING, "stage": "separate", "progress": float("nan")},
         {"status": EntryStatus.FAILED},
+        {"status": EntryStatus.READY, "not_before": datetime(2026, 12, 30, tzinfo=UTC)},
         {"status": EntryStatus.READY, "error": "No signal"},
     ],
 )

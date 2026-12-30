@@ -13,6 +13,7 @@ from slopstar_api.library import LibraryService
 from slopstar_api.library.http import create_router as create_library_router
 from slopstar_api.library.oembed import OEmbedMetadataSource
 from slopstar_api.library.storage import SqlLibraryRepository
+from slopstar_api.processing.rq_queue import RqPreparationQueue
 from slopstar_api.queue import QueueProbe, connect_for_requests
 
 
@@ -46,8 +47,11 @@ def create_app(probe: ServiceProbe, library: LibraryService, web_dir: str | None
 def build_app(data_dir: Path, web_dir: str | None = None) -> FastAPI:
     engine = open_database(data_dir)
     upgrade(engine)
-    library = LibraryService(SqlLibraryRepository(engine), OEmbedMetadataSource())
-    return create_app(QueueProbe(connect_for_requests()), library, web_dir)
+    redis = connect_for_requests()
+    library = LibraryService(
+        SqlLibraryRepository(engine), OEmbedMetadataSource(), RqPreparationQueue(redis)
+    )
+    return create_app(QueueProbe(redis), library, web_dir)
 
 
 def create_configured_app() -> FastAPI:
