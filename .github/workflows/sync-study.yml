@@ -1,0 +1,19 @@
+name: Synthetic synchronization study
+on:
+  pull_request:
+    paths:
+      - experiments/song-processing/**
+      - .github/workflows/sync-study.yml
+permissions:
+  contents: read
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          docker run --rm --network none -v "$PWD/experiments/song-processing:/probe:ro" -w /probe python:3.13-alpine \
+            sh -ec 'python -B -m unittest -v && python -B probe.py --seconds 2'
