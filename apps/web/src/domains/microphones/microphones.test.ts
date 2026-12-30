@@ -1,0 +1,174 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { Microphones } from "./microphones";
+
+/** Test doubles, because jsdom has no media devices and no Web Audio. */
+class FakeTrack {
+  readyState = "live";
+  onended: (() => void) | null = null;
+  stop = vi.fn();
+}
+
+class FakeNode {
+  static instances: FakeNode[] = [];
+  port: { onmessage: ((event: { data: unknown }) => void) | null } = { onmessage: null };
+  constructor() {
+    FakeNode.instances.push(this);
+  }
+  connect = <T>(target: T): T => target;
+  disconnect = vi.fn();
+}
+
+const addModule = vi.fn<() => Promise<void>>();
+const closeContext = vi.fn(() => Promise.resolve());
+
+class FakeContext {
+  currentTime = 5;
+  destination = {};
+  audioWorklet = { addModule };
+  createMediaStreamSource = () => new FakeNode();
+  resume = () => Promise.resolve();
+  close = closeContext;
+}
+
+const getUserMedia = vi.fn<(constraints: MediaStreamConstraints) => Promise<unknown>>();
+const enumerateDevices = vi.fn<() => Promise<unknown[]>>();
+let tracks: FakeTrack[];
+
+function input(deviceId: string, label = deviceId) {
+  return { kind: "audioinput", deviceId, label };
+}
+
+beforeEach(() => {
+  tracks = [];
+  FakeNode.instances = [];
+  addModule.mockReset().mockResolvedValue();
+  closeContext.mockClear();
+  getUserMedia.mockReset().mockImplementation(() => {
+    const track = new FakeTrack();
+    tracks.push(track);
+    return Promise.resolve({ getTracks: () => [track], getAudioTracks: () => [track] });
+  });
+  enumerateDevices.mockReset().mockResolvedValue([input("a"), input("b")]);
+  vi.stubGlobal("AudioContext", FakeContext);
+  vi.stubGlobal("AudioWorkletNode", FakeNode);
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia, enumerateDevices } });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+async function opened(...ids: string[]): Promise<Microphones> {
+  const microphones = new Microphones();
+  microphones.select(ids);
+  await vi.waitFor(() => {
+    expect(Object.values(microphones.snapshot().inputs)).toEqual(ids.map(() => "open"));
+  });
+  return microphones;
+}
+
+it("asks for access, releases the test input and lists real inputs only", async () => {
+  enumerateDevices.mockResolvedValue([
+    input("default", "Default"),
+    input("a", "USB"),
+    { kind: "videoinput", deviceId: "camera", label: "Camera" },
+  ]);
+  const microphones = new Microphones();
+  await microphones.requestAccess();
+  expect(tracks[0]?.stop).toHaveBeenCalled();
+  expect(microphones.snapshot()).toMatchObject({
+    access: "granted",
+    devices: [{ id: "a", label: "USB" }],
+  });
+});
+
+it.each([
+  ["NotAllowedError", "denied"],
+  ["NotFoundError", "missing"],
+])("explains %s and recovers", async (name, access) => {
+  getUserMedia.mockRejectedValueOnce(new DOMException("", name));
+  const microphones = new Microphones();
+  await microphones.requestAccess();
+  expect(microphones.snapshot().access).toBe(access);
+  await microphones.requestAccess();
+  expect(microphones.snapshot().access).toBe("granted");
+});
+
+it("does not claim access while the browser hides the names", async () => {
+  enumerateDevices.mockResolvedValue([input("", "")]);
+  const microphones = new Microphones();
+  await microphones.refresh();
+  expect(microphones.snapshot()).toMatchObject({ access: "unknown", devices: [] });
+});
+
+it("opens inputs without voice processing and passes on their readings", async () => {
+  const microphones = await opened("a", "b");
+  expect(getUserMedia).toHaveBeenCalledWith({
+    audio: {
+      deviceId: { exact: "a" },
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    },
+  });
+  expect(addModule).toHaveBeenCalledOnce();
+  const heard = vi.fn();
+  microphones.onReading = heard;
+  const data = { start: 4, end: 4.01, pitch: 60, level: 0.5 };
+  FakeNode.instances.find(({ port }) => port.onmessage)?.port.onmessage?.({ data });
+  expect(heard).toHaveBeenCalledExactlyOnceWith("a", data, 5);
+  expect([microphones.level("a"), microphones.level("b")]).toEqual([0.5, 0]);
+});
+
+it("closes inputs that are no longer selected", async () => {
+  const microphones = await opened("a", "b");
+  microphones.select(["b"]);
+  expect(tracks.map(({ stop }) => stop.mock.calls.length > 0)).toEqual([true, false]);
+  expect(microphones.snapshot().inputs).toEqual({ b: "open" });
+  microphones.close();
+  await vi.waitFor(() => {
+    expect(closeContext).toHaveBeenCalledOnce();
+  });
+  expect(tracks[1]?.stop).toHaveBeenCalled();
+});
+
+it("releases an input that was deselected while it was opening", async () => {
+  const microphones = new Microphones();
+  microphones.select(["a"]);
+  microphones.select([]);
+  await vi.waitFor(() => {
+    expect(tracks[0]?.stop).toHaveBeenCalled();
+  });
+  expect(microphones.snapshot().inputs).toEqual({});
+});
+
+it("reports a lost input, keeps the others and reconnects", async () => {
+  const microphones = await opened("a", "b");
+  tracks[0]?.onended?.();
+  expect(microphones.snapshot().inputs).toEqual({ a: "lost", b: "open" });
+  getUserMedia.mockRejectedValueOnce(new DOMException("", "NotFoundError"));
+  microphones.reconnect("a");
+  expect(microphones.snapshot().inputs["a"]).toBe("opening");
+  await vi.waitFor(() => {
+    expect(microphones.snapshot().inputs["a"]).toBe("lost");
+  });
+  microphones.reconnect("a");
+  await vi.waitFor(() => {
+    expect(microphones.snapshot().inputs).toEqual({ a: "open", b: "open" });
+  });
+});
+
+it("can start again after the analysis failed to load", async () => {
+  addModule.mockRejectedValueOnce(new Error("offline"));
+  const microphones = new Microphones();
+  microphones.select(["a"]);
+  await vi.waitFor(() => {
+    expect(microphones.snapshot().inputs).toEqual({ a: "lost" });
+  });
+  expect(tracks[0]?.stop).toHaveBeenCalled();
+  microphones.reconnect("a");
+  await vi.waitFor(() => {
+    expect(microphones.snapshot().inputs).toEqual({ a: "open" });
+  });
+});

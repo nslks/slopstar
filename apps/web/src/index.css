@@ -104,3 +104,40 @@ main.round {
   color: gold;
   background: none;
 }
+
+select {
+  display: block;
+  width: 100%;
+  font: inherit;
+  padding: 0.5rem;
+}
+
+meter {
+  width: 100%;
+}
+
+.singers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.singers li {
+  border: 2px solid var(--singer);
+}
+
+[data-slot="0"] {
+  --singer: #4d9fff;
+}
+
+[data-slot="1"] {
+  --singer: #ff5c5c;
+}
+
+[data-slot="2"] {
+  --singer: #4cd964;
+}
+
+[data-slot="3"] {
+  --singer: #ffd23f;
+}

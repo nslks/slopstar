@@ -1,0 +1,55 @@
+import type { Difficulty } from "@slopstar/game-engine";
+
+export const MAX_SINGERS = 4;
+
+/** Place in the lobby. It also decides the color. */
+export type Slot = 0 | 1 | 2 | 3;
+
+export interface Singer {
+  slot: Slot;
+  name: string;
+  deviceId: string | null;
+  difficulty: Difficulty;
+}
+
+const SLOTS: readonly Slot[] = [0, 1, 2, 3];
+
+export function addSinger(singers: readonly Singer[]): Singer[] {
+  const slot = SLOTS.find((candidate) => singers.every((singer) => singer.slot !== candidate));
+  if (slot === undefined) return [...singers];
+  const added: Singer = {
+    slot,
+    name: `Player ${String(slot + 1)}`,
+    deviceId: null,
+    difficulty: "normal",
+  };
+  return [...singers, added].sort((a, b) => a.slot - b.slot);
+}
+
+export function changeSinger(
+  singers: readonly Singer[],
+  slot: Slot,
+  changes: Partial<Omit<Singer, "slot">>,
+): Singer[] {
+  return singers.map((singer) => (singer.slot === slot ? { ...singer, ...changes } : singer));
+}
+
+export function removeSinger(singers: readonly Singer[], slot: Slot): Singer[] {
+  return singers.filter((singer) => singer.slot !== slot);
+}
+
+/** Each input belongs to one singer only. */
+export function isTaken(singers: readonly Singer[], slot: Slot, deviceId: string): boolean {
+  return singers.some((singer) => singer.slot !== slot && singer.deviceId === deviceId);
+}
+
+/** Explain what still prevents a start, or return null. */
+export function obstacle(
+  singers: readonly Singer[],
+  isOpen: (deviceId: string) => boolean,
+): "singer" | "name" | "microphone" | null {
+  if (singers.length === 0) return "singer";
+  if (singers.some(({ name }) => name.trim() === "")) return "name";
+  if (singers.some(({ deviceId }) => deviceId === null || !isOpen(deviceId))) return "microphone";
+  return null;
+}
