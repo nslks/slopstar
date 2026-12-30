@@ -30,7 +30,10 @@ A failed entry explains itself with a code in `error`:
 | Code | Meaning |
 | --- | --- |
 | `interrupted` | The worker stopped during the job on every attempt |
-| `unsupported` | This version cannot prepare the song |
+| `network_error` | YouTube could not be reached or refused repeatedly |
+| `source_unavailable` | The video is private, removed, restricted, live or has no usable format |
+| `source_too_long` | The video is longer than 20 minutes |
+| `unsupported` | This version cannot prepare the song further. Currently every retrieved song ends here. |
 | `internal_error` | Unexpected failure. The worker log has the details. |
 
 ## Conventions

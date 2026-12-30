@@ -15,6 +15,8 @@
 
 Keep MediaSource, VocalSeparator, LyricsProvider, LyricsAligner and PitchExtractor replaceable. Compare adapters on the same permitted inputs before selecting models.
 
+Retrieval uses yt-dlp with ffmpeg and Deno in the worker image. It selects H.264 up to 1080p with AAC sound, or a direct MP4 file, because every target browser plays them. Each job works in its own folder below `temporary/`. Automatic retries reuse completed files. The folder disappears with the job.
+
 Report stage names whenever a reliable percentage is unavailable. Reuse an intermediate only if retention is allowed and input, stage configuration and model versions still match. Invalidate affected downstream results. Distinguish incomplete temporary files from valid checkpoints.
 
 Retry transient failures at most three times after the initial attempt, after 15 seconds, 1 minute and 5 minutes. An interruption counts as a transient failure. Surface permanent errors immediately. Recover interrupted jobs at startup without resetting the retry budget. Offer manual retry and remove abandoned files. Do not reprocess a completed song on a model upgrade without an explicit request.

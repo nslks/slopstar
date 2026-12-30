@@ -1,4 +1,4 @@
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -18,8 +18,11 @@ from slopstar_api.processing import (
     PreparationError,
     PreparationService,
     ReportProgress,
+    Stage,
+    StageContext,
     TransientPreparationError,
 )
+from slopstar_api.processing.workspaces import DirectoryWorkspaces
 
 VIDEO = "abcdefghi-_"
 START = datetime(2026, 12, 30, tzinfo=UTC)
@@ -50,10 +53,11 @@ class FakeStage:
         self.action = action
         self.runs = 0
 
-    def run(self, video_id: str, report: ReportProgress) -> None:
-        assert video_id == VIDEO
+    def run(self, context: StageContext) -> None:
+        assert context.video_id == VIDEO
+        (context.workspace / self.name).touch()
         self.runs += 1
-        self.action(report)
+        self.action(context.report)
 
 
 def succeed(_: ReportProgress) -> None:
@@ -65,6 +69,23 @@ def fail_with(error: Exception) -> Callable[[ReportProgress], None]:
         raise error
 
     return action
+
+
+@pytest.fixture(autouse=True)
+def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+def service_for(
+    library: SqlLibraryRepository, stages: Sequence[Stage], clock: Clock | None = None
+) -> PreparationService:
+    workspaces = DirectoryWorkspaces(Path())
+    return PreparationService(PreparationTracker(library), stages, workspaces, clock or Clock())
+
+
+def leftovers() -> list[str]:
+    return sorted(path.name for path in Path("temporary").glob("*/*"))
 
 
 @pytest.fixture
@@ -100,7 +121,7 @@ def test_runs_stages_in_order_and_exposes_progress(library: SqlLibraryRepository
             seen.append((entry.status, entry.stage, entry.progress))
 
     stages = [FakeStage("one", observe), FakeStage("two", observe)]
-    PreparationService(PreparationTracker(library), stages).prepare(job_of(current(library)))
+    service_for(library, stages).prepare(job_of(current(library)))
     running = EntryStatus.PROCESSING
     assert seen == [
         (running, "one", None),
@@ -113,7 +134,7 @@ def test_runs_stages_in_order_and_exposes_progress(library: SqlLibraryRepository
 
 def test_duplicate_delivery_runs_once(library: SqlLibraryRepository) -> None:
     stage = FakeStage("one", succeed)
-    service = PreparationService(PreparationTracker(library), [stage])
+    service = service_for(library, [stage])
     job = job_of(current(library))
     service.prepare(job)
     service.prepare(job)
@@ -132,7 +153,7 @@ def test_permanent_failures_surface_at_once(
 ) -> None:
     later = FakeStage("two", succeed)
     stages = [FakeStage("one", fail_with(error)), later]
-    PreparationService(PreparationTracker(library), stages).prepare(job_of(current(library)))
+    service_for(library, stages).prepare(job_of(current(library)))
     entry = current(library)
     assert (entry.status, entry.error, later.runs) == (EntryStatus.FAILED, code, 0)
 
@@ -141,7 +162,7 @@ def test_transient_failures_retry_three_times_when_due(library: SqlLibraryReposi
     clock = Clock()
     error = TransientPreparationError(FailureReason.INTERRUPTED)
     stage = FakeStage("one", fail_with(error))
-    service = PreparationService(PreparationTracker(library), [stage], clock)
+    service = service_for(library, [stage], clock)
     for delay in (timedelta(seconds=15), timedelta(minutes=1), timedelta(minutes=5)):
         service.prepare(job_of(current(library)))
         assert current(library).status is EntryStatus.QUEUED
@@ -160,7 +181,7 @@ def test_transient_failures_retry_three_times_when_due(library: SqlLibraryReposi
 def test_interrupted_jobs_recover_without_a_new_budget(library: SqlLibraryRepository) -> None:
     clock = Clock()
     tracker = PreparationTracker(library)
-    service = PreparationService(tracker, [FakeStage("one", succeed)], clock)
+    service = service_for(library, [FakeStage("one", succeed)], clock)
     for retries in range(4):
         job = job_of(current(library))
         assert job.retries == retries
@@ -172,7 +193,7 @@ def test_interrupted_jobs_recover_without_a_new_budget(library: SqlLibraryReposi
 
 def test_lost_requests_are_repeated(library: SqlLibraryRepository) -> None:
     queue = FakeQueue()
-    service = PreparationService(PreparationTracker(library), [FakeStage("one", succeed)])
+    service = service_for(library, [FakeStage("one", succeed)])
     service.reconcile(queue)
     assert queue.jobs == [job_of(current(library))]
 
@@ -186,10 +207,34 @@ def test_removal_stops_the_running_job(library: SqlLibraryRepository, added_agai
 
     later = FakeStage("two", succeed)
     stages = [FakeStage("one", remove), later]
-    PreparationService(PreparationTracker(library), stages).prepare(job_of(current(library)))
+    service_for(library, stages).prepare(job_of(current(library)))
     assert later.runs == 0
     if added_again:
         entry = current(library)
         assert (entry.status, entry.job_id) == (EntryStatus.QUEUED, "second")
     else:
         assert library.get(VIDEO) is None
+
+
+def test_files_survive_retries_but_not_the_job(library: SqlLibraryRepository) -> None:
+    clock = Clock()
+    error = TransientPreparationError(FailureReason.NETWORK)
+    service = service_for(library, [FakeStage("one", fail_with(error))], clock)
+    for _ in range(3):
+        service.prepare(job_of(current(library)))
+        service.reconcile(FakeQueue())
+        assert leftovers() == ["one"]
+    service.prepare(job_of(current(library)))
+    assert current(library).error == "network_error"
+    assert leftovers() == []
+
+
+def test_reconciliation_removes_files_of_deleted_entries(library: SqlLibraryRepository) -> None:
+    workspace = DirectoryWorkspaces(Path()).open(job_of(current(library)))
+    (workspace / "file").touch()
+    service = service_for(library, [FakeStage("one", succeed)])
+    service.reconcile(FakeQueue())
+    assert leftovers() == ["file"]
+    library.remove(VIDEO)
+    service.reconcile(FakeQueue())
+    assert leftovers() == []

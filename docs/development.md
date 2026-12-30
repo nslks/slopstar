@@ -23,6 +23,10 @@ The built application and the development setup keep separate data in the volume
 
 Add a numbered file in `apps/api/src/slopstar_api/migrations/versions` for each schema change. Never edit a migration that has been merged. Tests compare the migrated schema with the models.
 
+## Retrieval
+
+Automated tests and agents never contact YouTube. Retrieval tests use generated media on a local server, and their network has no internet access. YouTube changes regularly break older yt-dlp versions. If songs suddenly fail with `source_unavailable`, check the worker log and update yt-dlp first.
+
 ## Commands
 
 Without Make, run the Docker commands listed for each target in the [Makefile](../Makefile).

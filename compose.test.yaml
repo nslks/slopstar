@@ -1,4 +1,4 @@
-# Python tests with a disposable Redis. The image is built by make python-tools.
+# Python tests with a disposable Redis and without internet access. The image is built by make python-tools.
 name: slopstar-test
 
 services:
@@ -19,3 +19,7 @@ services:
       interval: 1s
       timeout: 2s
       retries: 10
+
+networks:
+  default:
+    internal: true
