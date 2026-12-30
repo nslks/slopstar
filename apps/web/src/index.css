@@ -55,3 +55,52 @@ li:focus {
   outline: 3px solid;
   outline-offset: 2px;
 }
+
+main.round {
+  max-width: 80rem;
+}
+
+.stage {
+  position: relative;
+}
+
+.stage video {
+  display: block;
+  width: 100%;
+  max-height: 65vh;
+  background: black;
+}
+
+.stage p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 4rem;
+  text-shadow: 0 0 1rem black;
+}
+
+.round progress {
+  width: 100%;
+}
+
+.lyrics {
+  min-height: 6rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.lyrics p {
+  min-height: 1.5em;
+  margin: 0;
+}
+
+.lyrics p:first-child {
+  font-size: 2rem;
+}
+
+.lyrics mark {
+  color: gold;
+  background: none;
+}

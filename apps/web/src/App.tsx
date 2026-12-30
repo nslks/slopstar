@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import { Library } from "./domains/library";
+import { type Entry, Library } from "./domains/library";
+import { Round } from "./domains/playing";
 import { fetchHealth, type Health } from "./health";
 
 type State = { kind: "loading" } | { kind: "loaded"; health: Health } | { kind: "unreachable" };
@@ -15,6 +16,11 @@ function describe(state: State): string {
 
 export function App() {
   const [state, setState] = useState<State>({ kind: "loading" });
+
+  const [singing, setSinging] = useState<Entry | null>(null);
+  const leave = useCallback(() => {
+    setSinging(null);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -31,11 +37,13 @@ export function App() {
     };
   }, []);
 
+  if (singing) return <Round entry={singing} onLeave={leave} />;
+
   return (
     <main>
       <h1>SlopStar</h1>
       <p role="status">{describe(state)}</p>
-      <Library />
+      <Library onSing={setSinging} />
     </main>
   );
 }

@@ -18,7 +18,7 @@ beforeEach(() => {
     const answer = answers.shift() ?? new Error("Unexpected request");
     return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
   });
-  render(<Library />);
+  render(<Library onSing={vi.fn()} />);
 });
 
 afterEach(() => {
