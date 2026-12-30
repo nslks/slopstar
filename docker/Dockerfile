@@ -53,4 +53,4 @@ ENV SLOPSTAR_WEB_DIR=/srv/web
 COPY --from=app-build /venv /venv
 COPY --from=web-build /app/apps/web/dist /srv/web
 USER slopstar
-CMD ["uvicorn", "--factory", "slopstar_api.main:create_configured_app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "--factory", "slopstar_api.main:create_configured_app", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "2"]

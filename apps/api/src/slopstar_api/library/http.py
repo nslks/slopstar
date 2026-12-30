@@ -3,7 +3,8 @@
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import AwareDatetime, BaseModel, ConfigDict, StringConstraints
+from fastapi.responses import StreamingResponse
+from pydantic import AwareDatetime, BaseModel, ConfigDict, StringConstraints, TypeAdapter
 from pydantic.alias_generators import to_camel
 
 from slopstar_api.library import (
@@ -14,6 +15,7 @@ from slopstar_api.library import (
     NotFailedError,
     UnknownEntryError,
 )
+from slopstar_api.library.events import snapshots
 
 Link = Annotated[str, StringConstraints(max_length=2000)]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -77,6 +79,9 @@ def _entry(entry: LibraryEntry) -> Entry:
     return Entry.model_validate(entry)
 
 
+ENTRIES = TypeAdapter(list[Entry])
+
+
 def create_router(library: LibraryService) -> APIRouter:
     router = APIRouter(prefix="/api/library", tags=["library"])
 
@@ -105,6 +110,27 @@ def create_router(library: LibraryService) -> APIRouter:
     @router.get("/entries", operation_id="listEntries")
     def list_entries() -> list[Entry]:
         return [_entry(entry) for entry in library.entries()]
+
+    @router.get(
+        "/events",
+        operation_id="watchEntries",
+        response_class=StreamingResponse,
+        responses={
+            200: {
+                "description": "Events named entries. Their data equals the listEntries response.",
+                "content": {"text/event-stream": {"schema": {"type": "string"}}},
+            }
+        },
+    )
+    def watch() -> StreamingResponse:
+        def render() -> str:
+            return ENTRIES.dump_json(list_entries(), by_alias=True).decode()
+
+        return StreamingResponse(
+            snapshots(render),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store"},
+        )
 
     @router.get("/entries/{video_id}", operation_id="readEntry", responses={**UNKNOWN_ENTRY})
     def read(video_id: str) -> Entry:

@@ -9,7 +9,7 @@ FastAPI and Pydantic define the HTTP boundary. Generate TypeScript types from th
 | Edit, delete or retry | Validate the transition and explain active-playback conflicts |
 | Read or update settings | Validate ranges and return effective values |
 | Acquire or release session | Preserve one controller across competing tabs |
-| Subscribe to SSE | Report changed entry, stage, status and optional measured progress |
+| Subscribe to SSE | Send the whole library at first and after each change |
 
 ## Library
 
@@ -20,6 +20,8 @@ FastAPI and Pydantic define the HTTP boundary. Generate TypeScript types from th
 | `POST /api/library/entries/{videoId}/retry` | 202 with the entry queued again, 404 with `unknown_entry`, or 409 with `not_failed` |
 | `GET /api/library/entries` | All entries, newest first |
 | `GET /api/library/entries/{videoId}` | One entry, or 404 with `unknown_entry` |
+
+`GET /api/library/events` is a Server-Sent Events stream. Each event is named `entries`, and its data equals the response of `GET /api/library/entries`. The first event arrives immediately, later ones within about half a second of a change. The generated `Entry` type therefore covers both, and a test compares the two payloads.
 
 Links to anything other than one YouTube video return 400 with `invalid_link`. Title and artist are required, trimmed and limited to 200 characters. JSON names use camel case.
 
@@ -38,6 +40,6 @@ A failed entry explains itself with a code in `error`:
 
 ## Conventions
 
-Use REST for mutations and snapshots. On initial subscription and reconnect, reconcile with a fresh snapshot and handle duplicate or stale updates. Define SSE payloads separately and test them against the consumer. OpenAPI generation alone cannot guarantee event compatibility.
+Use REST for mutations and snapshots. Complete events make updates independent of order and delivery. A client replaces its state with each event and needs no other reconciliation.
 
 Specify paths, error shapes and ordering for further operations with their first contract tests. Never expose absolute filesystem paths, raw exceptions, microphone samples or per-round scores.
