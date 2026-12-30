@@ -1,8 +1,8 @@
 # ADR 0012 — Prepare songs with Demucs, Whisper and SwiftF0
 
-Proposed · 2026-12-30 · Related issues [#18](https://github.com/nslks/slopstar/issues/18), [#24](https://github.com/nslks/slopstar/issues/24)
+Accepted · 2026-12-31 · Related issues [#18](https://github.com/nslks/slopstar/issues/18), [#24](https://github.com/nslks/slopstar/issues/24)
 
-The owner asked for the implementation before reviewing this selection, so the code already follows it. Every model sits behind a stage and can be replaced.
+Every model sits behind a stage and can be replaced.
 
 ## Context
 
@@ -22,7 +22,7 @@ A YouTube video offers neither separate vocals nor reliable lyrics with word tim
 - Pyphen splits words into syllables. Longer parts get proportionally more of the word's time.
 - A note is a stable semitone of at least 100 ms within a syllable. Shorter wobbles join their neighbor. A syllable that only glides gets one note at its median pitch. Notes more than an octave off their surroundings move by octaves.
 - Text over parts without singing is dropped.
-- The longest note of each 30 seconds is golden if it lasts at least 400 ms. This rule is provisional until [#32](https://github.com/nslks/slopstar/issues/32).
+- The longest note of each 30 seconds is golden if it lasts at least 400 ms. [ADR 0013](0013-scoring.md) covers their value.
 
 ## Alternatives and consequences
 
