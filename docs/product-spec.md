@@ -59,8 +59,7 @@ The repository is public. Each installation is independent and private by defaul
 
 ## 6. Decisions still needed before the relevant implementation
 
-- Define pitch tolerances, duration weighting, golden note selection, hit-rate denominator, ties and ranking across difficulties. Ensure the same performance can be evaluated reproducibly.
-- Specify how a local session recovers if the controlling tab closes.
+- [ADR 0013](adr/0013-scoring.md) settles scoring and ranking. [ADR 0014](adr/0014-session-lease.md) settles session recovery.
 - Validate four simultaneous USB inputs, monitoring delay and scoring accuracy under local processing load. Document hardware and browsers tested.
 - Q79 is settled by [ADR 0011](adr/0011-local-media-retrieval.md). A prepared song stays playable after its source disappears. Do not silently substitute a different video or discard a library entry.
 

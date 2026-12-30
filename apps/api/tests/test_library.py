@@ -1,14 +1,13 @@
 """Library behavior through HTTP. No test contacts YouTube."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine
 
-from slopstar_api.database import open_database, upgrade
 from slopstar_api.library import (
     InvalidLinkError,
     LibraryService,
@@ -21,12 +20,11 @@ from slopstar_api.library import (
 )
 from slopstar_api.library.oembed import OEmbedMetadataSource
 from slopstar_api.library.storage import SqlLibraryRepository
-from slopstar_api.main import create_app
-from slopstar_api.processing.song_files import SongFiles
 
 VIDEO = "abcdefghi-_"
 SONG = {"url": f"https://youtu.be/{VIDEO}", "title": "Song", "artist": "Band"}
 Handler = Callable[[httpx.Request], httpx.Response]
+Connect = Callable[..., TestClient]
 
 
 class RecordedRequests:
@@ -37,35 +35,18 @@ class RecordedRequests:
         self.jobs.append(job)
 
 
-class NoProbe:
-    def queue_available(self) -> bool:
-        return False
-
-    def worker_available(self) -> bool:
-        return False
-
-
 def found(_: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json={"title": "Band - Song (Official Video)", "author_name": "X"})
 
 
 @pytest.fixture
-def connect(tmp_path: Path) -> Iterator[Callable[[Handler], TestClient]]:
-    engine = open_database(tmp_path)
-    upgrade(engine)
-
+def connect(connect_services: Connect, engine: Engine) -> Callable[[Handler], TestClient]:
     def build(handler: Handler) -> TestClient:
         metadata = OEmbedMetadataSource(httpx.MockTransport(handler))
-        return TestClient(
-            create_app(
-                NoProbe(),
-                LibraryService(SqlLibraryRepository(engine), metadata, RecordedRequests()),
-                SongFiles(tmp_path),
-            )
-        )
+        repository = SqlLibraryRepository(engine)
+        return connect_services(library=LibraryService(repository, metadata, RecordedRequests()))
 
-    yield build
-    engine.dispose()
+    return build
 
 
 @pytest.mark.parametrize(
@@ -223,15 +204,11 @@ def test_reports_invalid_input(connect: Callable[[Handler], TestClient]) -> None
     assert (missing.status_code, missing.json()) == (404, {"detail": "unknown_entry"})
 
 
-def test_only_failed_entries_can_be_retried(tmp_path: Path) -> None:
-    engine = open_database(tmp_path)
-    upgrade(engine)
+def test_only_failed_entries_can_be_retried(connect_services: Connect, engine: Engine) -> None:
     repository = SqlLibraryRepository(engine)
     requests = RecordedRequests()
     metadata = OEmbedMetadataSource(httpx.MockTransport(found))
-    client = TestClient(
-        create_app(NoProbe(), LibraryService(repository, metadata, requests), SongFiles(tmp_path))
-    )
+    client = connect_services(library=LibraryService(repository, metadata, requests))
     retry = f"/api/library/entries/{VIDEO}/retry"
     assert client.post(retry).status_code == 404
     client.post("/api/library/entries", json=SONG)

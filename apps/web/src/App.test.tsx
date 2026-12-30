@@ -4,6 +4,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 
 vi.mock("./domains/library", () => ({ Library: () => null }));
+const control = vi.hoisted(() => ({ current: "active" }));
+vi.mock("./domains/session", () => ({ useSession: () => control.current }));
 
 afterEach(() => {
   cleanup();
@@ -31,4 +33,12 @@ it.each([
   respondWith(response);
   render(<App />);
   expect(await screen.findByText("The application does not respond.")).toBeTruthy();
+});
+
+it("steps back while another tab controls the game", () => {
+  respondWith(() => Promise.resolve(Response.json({ queue: true, worker: true })));
+  control.current = "busy";
+  render(<App />);
+  expect(screen.getByRole("status").textContent).toMatch(/already open in another tab/);
+  control.current = "active";
 });

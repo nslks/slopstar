@@ -8,7 +8,7 @@ FastAPI and Pydantic define the HTTP boundary. Generate TypeScript types from th
 | Submit URL | Return queued entry or existing identity for a duplicate |
 | Edit, delete or retry | Validate the transition and explain active-playback conflicts |
 | Read or update settings | Validate ranges and return effective values |
-| Acquire or release session | Preserve one controller across competing tabs |
+| Claim or release session | Preserve one controller across competing tabs |
 | Subscribe to SSE | Send the whole library at first and after each change |
 
 ## Library
@@ -41,6 +41,14 @@ A failed entry explains itself with a code in `error`:
 | `no_vocals` | No singing was found |
 | `out_of_memory` | Docker ended a model for lack of memory |
 | `internal_error` | Unexpected failure. The worker log has the details. |
+
+## Session
+
+`PUT /api/session` with `clientId` and `videoId` claims or renews control for 15 seconds and returns 204, or 409 with `session_busy`. `videoId` is null outside a round. `POST /api/session/release` with `clientId` gives control up. [ADR 0014](../adr/0014-session-lease.md) explains the rules.
+
+## Access
+
+Every request needs a local host name, otherwise it returns 400 with `invalid_host`. Changes that carry the origin of another website return 403 with `foreign_origin`. No response allows other websites to read, load or embed it.
 
 ## Conventions
 
