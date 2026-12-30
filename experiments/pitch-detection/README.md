@@ -38,4 +38,4 @@ These are experimental thresholds. Onset uses the sample clock, so CPU schedulin
 
 ## Evidence
 
-Build blocked during initial verification on macOS arm64. Neither the OrbStack nor the default Docker socket was reachable. All 28 reports remain unmeasured. No detector selection follows from these checks until the run succeeds and the [microphone experiment](../microphones/README.md) provides real-device evidence.
+Local Docker on arm64 at e2aef56 passed all 28 channel reports. The maximum absolute error was 0.00849 cents rounded up and the longest sample-clock onset was 55.34 ms rounded up. There were no misses or false positives in the fully voiced and silent windows. No detector selection follows until the [microphone experiment](../microphones/README.md) provides real-device evidence.
