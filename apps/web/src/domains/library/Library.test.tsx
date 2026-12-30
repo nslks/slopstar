@@ -8,6 +8,8 @@ const LINK = "https://youtu.be/abcdefghi-_";
 let answers: (Response | Error)[];
 let requests: { path: string; body: unknown }[];
 
+const onSing = vi.fn();
+
 beforeEach(() => {
   answers = [];
   requests = [];
@@ -18,7 +20,7 @@ beforeEach(() => {
     const answer = answers.shift() ?? new Error("Unexpected request");
     return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
   });
-  render(<Library onSing={vi.fn()} />);
+  render(<Library onSing={onSing} />);
 });
 
 afterEach(() => {
@@ -136,4 +138,13 @@ it("retries a failed song", async () => {
     expect(requests.map(({ path }) => path)).toEqual(["/api/library/entries/abcdefghi-_/retry"]);
   });
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("offers only ready songs for singing", () => {
+  show(entry());
+  expect(screen.queryByRole("button", { name: "Sing Song" })).toBeNull();
+  const ready = entry({ status: "ready" });
+  show(ready);
+  fireEvent.click(screen.getByRole("button", { name: "Sing Song" }));
+  expect(onSing).toHaveBeenCalledWith(ready);
 });

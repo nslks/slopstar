@@ -2,9 +2,9 @@ import type { Song } from "@slopstar/game-engine";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { entry } from "../library/fakes";
 import { Round } from "./Round";
 
+const ENTRY = { videoId: "abcdefghi-_", title: "Song", artist: "Band" };
 const SONG: Song = {
   schemaVersion: 1,
   videoId: "abcdefghi-_",
@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 async function open(onLeave = vi.fn()) {
-  const { container } = render(<Round entry={entry({ status: "ready" })} onLeave={onLeave} />);
+  const { container } = render(<Round entry={ENTRY} onLeave={onLeave} />);
   await act(() => vi.advanceTimersByTimeAsync(0));
   const [backing] = container.querySelectorAll("audio");
   return { onLeave, backing: backing as HTMLAudioElement };

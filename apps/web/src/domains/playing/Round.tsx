@@ -9,7 +9,7 @@ import { Playback } from "./playback";
 const COUNTDOWN = 3;
 
 interface Props {
-  entry: Entry;
+  entry: Pick<Entry, "videoId" | "title" | "artist">;
   onLeave: () => void;
 }
 
