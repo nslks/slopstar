@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { Library } from "./domains/library";
 import { fetchHealth, type Health } from "./health";
 
 type State = { kind: "loading" } | { kind: "loaded"; health: Health } | { kind: "unreachable" };
@@ -34,6 +35,7 @@ export function App() {
     <main>
       <h1>SlopStar</h1>
       <p role="status">{describe(state)}</p>
+      <Library />
     </main>
   );
 }

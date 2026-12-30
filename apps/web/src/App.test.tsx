@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { App } from "./App";
 
+vi.mock("./domains/library", () => ({ Library: () => null }));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

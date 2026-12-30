@@ -1,1 +1,1 @@
-export { type Entry, watchLibrary } from "./api";
+export { Library } from "./Library";

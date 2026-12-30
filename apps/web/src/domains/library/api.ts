@@ -33,3 +33,45 @@ export function watchLibrary({ onEntries, onConnection }: LibraryListener): () =
     source.close();
   };
 }
+
+export type Preview = components["schemas"]["Preview"];
+type ProblemCode = components["schemas"]["Problem"]["detail"];
+
+/** The application answered with a known problem. */
+export class LibraryError extends Error {
+  constructor(readonly code: ProblemCode) {
+    super(code);
+  }
+}
+
+async function post<T>(path: string, body?: object): Promise<{ status: number; data: T }> {
+  const response = await fetch(`/api/library/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  });
+  const data: unknown = await response.json();
+  if (!response.ok) {
+    const detail = (data as { detail?: unknown }).detail;
+    if (typeof detail === "string") throw new LibraryError(detail as ProblemCode);
+    throw new Error(`Request failed with status ${String(response.status)}`);
+  }
+  return { status: response.status, data: data as T };
+}
+
+export async function previewLink(url: string): Promise<Preview> {
+  return (await post<Preview>("preview", { url })).data;
+}
+
+export async function addEntry(
+  url: string,
+  title: string,
+  artist: string,
+): Promise<{ entry: Entry; created: boolean }> {
+  const { status, data } = await post<Entry>("entries", { url, title, artist });
+  return { entry: data, created: status === 201 };
+}
+
+export async function retryEntry(videoId: string): Promise<void> {
+  await post<Entry>(`entries/${videoId}/retry`);
+}

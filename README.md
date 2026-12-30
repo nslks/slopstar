@@ -4,7 +4,7 @@ A local browser karaoke game for private gatherings. Choose a song in a Y2K juke
 
 The goal is to run the game and song preparation on one computer with Docker. The first release targets localhost without accounts. [Phone microphones are deferred](docs/adr/0003-local-prototype.md).
 
-**Early development.** The local services start and report their status. There is no playable game or published image yet. [ADR 0011](docs/adr/0011-local-media-retrieval.md) plans local retrieval with yt-dlp. YouTube generally prohibits downloads without permission, and a video URL grants no rights. You are responsible for the songs you add.
+**Early development.** Songs can be added and downloaded. There is no playable game or published image yet. [ADR 0011](docs/adr/0011-local-media-retrieval.md) plans local retrieval with yt-dlp. YouTube generally prohibits downloads without permission, and a video URL grants no rights. You are responsible for the songs you add.
 
 ## Run it
 
@@ -14,7 +14,7 @@ You need Docker with Compose 2.24 or newer.
 docker compose up --build --wait
 ```
 
-Open <http://localhost:4040>. The page shows whether the application, job queue and worker are running. Stop everything with `docker compose down`.
+Open <http://localhost:4040>. You can add songs by YouTube link and follow their preparation. They cannot be played yet. Stop everything with `docker compose down`.
 
 ## Start here
 
