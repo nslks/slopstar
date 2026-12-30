@@ -35,6 +35,9 @@ class PreparationTracker:
         waiting = (EntryStatus.QUEUED, EntryStatus.PROCESSING)
         return [entry for entry in self._repository.list() if entry.status in waiting]
 
+    def video_ids(self) -> set[str]:
+        return {entry.video_id for entry in self._repository.list()}
+
     def claim(self, job: PreparationJob, stage: str) -> LibraryEntry | None:
         """Start a queued job. Duplicate, superseded and removed jobs return None."""
         entry = self._current(job, EntryStatus.QUEUED)

@@ -27,10 +27,12 @@ class FailureReason(StrEnum):
 
     INTERNAL = "internal_error"
     INTERRUPTED = "interrupted"
+    MODEL_UNAVAILABLE = "model_unavailable"
     NETWORK = "network_error"
+    NO_VOCALS = "no_vocals"
+    OUT_OF_MEMORY = "out_of_memory"
     SOURCE_TOO_LONG = "source_too_long"
     SOURCE_UNAVAILABLE = "source_unavailable"
-    UNSUPPORTED = "unsupported"
 
 
 class PreparationError(Exception):
@@ -79,6 +81,11 @@ class Workspaces(Protocol):
     def keep_only(self, jobs: Iterable[PreparationJob]) -> None: ...
 
 
+class PublishedSongs(Protocol):
+    def keep_only(self, video_ids: Iterable[str]) -> None:
+        """Delete the files of all other songs."""
+
+
 class ExecutionQueue(PreparationRequests, Protocol):
     def waiting(self) -> set[PreparationJob]: ...
 
@@ -93,6 +100,7 @@ class PreparationService:
         tracker: PreparationTracker,
         stages: Sequence[Stage],
         workspaces: Workspaces,
+        songs: PublishedSongs,
         now: Callable[[], datetime] = _now,
     ) -> None:
         if not stages:
@@ -100,6 +108,7 @@ class PreparationService:
         self._tracker = tracker
         self._stages = stages
         self._workspaces = workspaces
+        self._songs = songs
         self._now = now
 
     def prepare(self, job: PreparationJob) -> None:
@@ -130,6 +139,7 @@ class PreparationService:
                 self._retry(job_of(entry), FailureReason.INTERRUPTED)
         unfinished = self._tracker.unfinished()
         self._workspaces.keep_only(job_of(entry) for entry in unfinished)
+        self._songs.keep_only(self._tracker.video_ids())
         waiting = queue.waiting()
         for entry in unfinished:
             due = entry.not_before is None or entry.not_before <= self._now()

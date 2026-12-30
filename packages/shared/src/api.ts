@@ -107,6 +107,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/songs/{video_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["readSong"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/songs/{video_id}/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Media */
+        get: operations["readSongMedia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -152,10 +186,31 @@ export interface components {
             /** Worker */
             worker: boolean;
         };
+        /** Line */
+        Line: {
+            /** Syllables */
+            syllables: components["schemas"]["Syllable"][];
+        };
         /** LinkRequest */
         LinkRequest: {
             /** Url */
             url: string;
+        };
+        /** Media */
+        Media: {
+            /** Video */
+            video: string;
+            /** Backing */
+            backing: string;
+            /** Vocals */
+            vocals: string;
+        };
+        /** ModelReference */
+        ModelReference: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
         };
         /** NewEntry */
         NewEntry: {
@@ -165,6 +220,20 @@ export interface components {
             title: string;
             /** Artist */
             artist: string;
+        };
+        /** Note */
+        Note: {
+            /** Startms */
+            startMs: number;
+            /** Endms */
+            endMs: number;
+            /**
+             * Pitch
+             * @description MIDI note number, 69 is A4
+             */
+            pitch: number;
+            /** Golden */
+            golden: boolean;
         };
         /**
          * Preview
@@ -184,12 +253,61 @@ export interface components {
              */
             detail: "invalid_link" | "not_failed" | "unknown_entry";
         };
+        /** Provenance */
+        Provenance: {
+            /** Pipelineversion */
+            pipelineVersion: number;
+            /** Models */
+            models: {
+                [key: string]: components["schemas"]["ModelReference"];
+            };
+        };
+        /** SongDocument */
+        SongDocument: {
+            /**
+             * Schemaversion
+             * @constant
+             */
+            schemaVersion: 1;
+            /** Videoid */
+            videoId: string;
+            /** Durationms */
+            durationMs: number;
+            /** Language */
+            language: string;
+            /** Lines */
+            lines: components["schemas"]["Line"][];
+            /** Notes */
+            notes: components["schemas"]["Note"][];
+            media: components["schemas"]["Media"];
+            provenance: components["schemas"]["Provenance"];
+        };
+        /** SongProblem */
+        SongProblem: {
+            /**
+             * Detail
+             * @constant
+             */
+            detail: "unknown_song";
+        };
         /** Suggestion */
         Suggestion: {
             /** Title */
             title: string;
             /** Artist */
             artist: string;
+        };
+        /**
+         * Syllable
+         * @description A sung text part. The first syllable of a new word starts with a space.
+         */
+        Syllable: {
+            /** Text */
+            text: string;
+            /** Startms */
+            startMs: number;
+            /** Endms */
+            endMs: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -442,6 +560,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readSong: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SongDocument"];
+                };
+            };
+            /** @description Not prepared or no such file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SongProblem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readSongMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not prepared or no such file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SongProblem"];
                 };
             };
             /** @description Validation Error */

@@ -31,21 +31,23 @@ COPY apps/api apps/api
 RUN uv sync --frozen --no-dev --no-editable --package slopstar-api
 
 FROM python-base AS worker-build
-RUN uv sync --frozen --no-dev --no-install-workspace --package slopstar-worker
+RUN uv sync --frozen --no-dev --no-install-workspace --package slopstar-worker --extra models
 COPY apps/api apps/api
 COPY apps/worker apps/worker
-RUN uv sync --frozen --no-dev --no-editable --package slopstar-worker
+RUN uv sync --frozen --no-dev --no-editable --package slopstar-worker --extra models
 
 FROM python:3.13-slim-bookworm AS runtime
 ENV PATH=/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN useradd --uid 10001 --no-create-home slopstar && install -d -o slopstar -g slopstar /data
 
 FROM runtime AS worker
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libgomp1 && rm -rf /var/lib/apt/lists/*
 # yt-dlp runs YouTube's player scripts in this sandboxed JavaScript runtime.
 COPY --from=denoland/deno:bin@sha256:dcadea25f8b10026c9242f00d966e51563ef3adaee5d25cc9d2ae416835980c6 /deno /usr/local/bin/deno
 COPY --from=worker-build /venv /venv
-ENV HOME=/tmp
+# Model weights are downloaded once into the data volume. The threshold returns freed
+# memory at once, which halves the need of the lyrics model after loading.
+ENV HOME=/tmp HF_HOME=/data/cache/models HF_HUB_DISABLE_TELEMETRY=1 TORCH_HOME=/data/cache/models MALLOC_MMAP_THRESHOLD_=1048576
 USER slopstar
 CMD ["python", "-m", "slopstar_worker.main"]
 

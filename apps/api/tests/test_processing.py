@@ -22,6 +22,7 @@ from slopstar_api.processing import (
     StageContext,
     TransientPreparationError,
 )
+from slopstar_api.processing.song_files import SongFiles
 from slopstar_api.processing.workspaces import DirectoryWorkspaces
 
 VIDEO = "abcdefghi-_"
@@ -81,7 +82,9 @@ def service_for(
     library: SqlLibraryRepository, stages: Sequence[Stage], clock: Clock | None = None
 ) -> PreparationService:
     workspaces = DirectoryWorkspaces(Path())
-    return PreparationService(PreparationTracker(library), stages, workspaces, clock or Clock())
+    songs = SongFiles(Path())
+    tracker = PreparationTracker(library)
+    return PreparationService(tracker, stages, workspaces, songs, clock or Clock())
 
 
 def leftovers() -> list[str]:
@@ -144,7 +147,7 @@ def test_duplicate_delivery_runs_once(library: SqlLibraryRepository) -> None:
 @pytest.mark.parametrize(
     ("error", "code"),
     [
-        (PreparationError(FailureReason.UNSUPPORTED), "unsupported"),
+        (PreparationError(FailureReason.NO_VOCALS), "no_vocals"),
         (RuntimeError("secret detail"), "internal_error"),
     ],
 )
@@ -238,3 +241,14 @@ def test_reconciliation_removes_files_of_deleted_entries(library: SqlLibraryRepo
     library.remove(VIDEO)
     service.reconcile(FakeQueue())
     assert leftovers() == []
+
+
+def test_reconciliation_removes_songs_of_deleted_entries(library: SqlLibraryRepository) -> None:
+    song = Path("songs") / VIDEO
+    song.mkdir(parents=True)
+    service = service_for(library, [FakeStage("one", succeed)])
+    service.reconcile(FakeQueue())
+    assert song.exists()
+    library.remove(VIDEO)
+    service.reconcile(FakeQueue())
+    assert not song.exists()
