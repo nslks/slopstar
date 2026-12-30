@@ -1,8 +1,22 @@
 import type { Song } from "@slopstar/game-engine";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import type { Snapshot } from "../microphones";
+import type { Singer } from "./domain/singers";
 import { Round } from "./Round";
+
+const microphones = {
+  select: vi.fn(),
+  reconnect: vi.fn(),
+  requestAccess: vi.fn(() => Promise.resolve()),
+  level: () => 0.1,
+};
+let snapshot: Snapshot;
+vi.mock("../microphones", () => ({ useMicrophones: () => [microphones, snapshot] }));
+
+const SINGER: Singer = { slot: 0, name: "Ada", deviceId: "usb", difficulty: "normal" };
 
 const ENTRY = { videoId: "abcdefghi-_", title: "Song", artist: "Band" };
 const SONG: Song = {
@@ -28,6 +42,14 @@ const play = vi.fn<() => Promise<void>>();
 const pause = vi.fn<() => void>();
 
 beforeEach(() => {
+  snapshot = {
+    access: "granted",
+    devices: [
+      { id: "usb", label: "USB one" },
+      { id: "usb2", label: "USB two" },
+    ],
+    inputs: { usb: "open" },
+  };
   vi.useFakeTimers();
   play.mockReset().mockResolvedValue();
   pause.mockReset();
@@ -47,8 +69,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function open(onLeave = vi.fn()) {
-  const { container } = render(<Round entry={ENTRY} onLeave={onLeave} />);
+async function open(onLeave = vi.fn(), initial = [SINGER]) {
+  function Page() {
+    const [singers, setSingers] = useState(initial);
+    return <Round entry={ENTRY} singers={singers} onSingers={setSingers} onLeave={onLeave} />;
+  }
+  const { container } = render(<Page />);
   await act(() => vi.advanceTimersByTimeAsync(0));
   const [backing] = container.querySelectorAll("audio");
   return { onLeave, backing: backing as HTMLAudioElement };
@@ -127,4 +153,49 @@ it("explains playback that the browser refuses", async () => {
   press("Start");
   await wait(3000);
   expect(screen.getByRole("alert")).toBeTruthy();
+});
+
+function startButton(): HTMLButtonElement {
+  return screen.getByRole("button", { name: "Start" });
+}
+
+it("offers every microphone to one singer only", async () => {
+  await open();
+  expect(startButton().disabled).toBe(false);
+  press("Add singer");
+  expect(startButton().disabled).toBe(true);
+  expect(screen.getByText("Every singer needs a working microphone.")).toBeTruthy();
+  const [, second] = screen.getAllByLabelText<HTMLSelectElement>("Microphone");
+  const taken = [...(second?.options ?? [])].map(({ text, disabled }) => [text, disabled]);
+  expect(taken).toEqual([
+    ["Choose…", false],
+    ["USB one", true],
+    ["USB two", false],
+  ]);
+  if (second) fireEvent.change(second, { target: { value: "usb2" } });
+  expect(microphones.select).toHaveBeenLastCalledWith(["usb", "usb2"]);
+  press("Remove Player 2");
+  expect(startButton().disabled).toBe(false);
+});
+
+it.each([
+  ["denied", /blocks microphones/],
+  ["missing", /No microphone was found/],
+  ["unknown", /needs your permission/],
+] as const)("offers a way out when access is %s", async (access, text) => {
+  snapshot = { access, devices: [], inputs: {} };
+  await open();
+  expect(screen.getByText(text)).toBeTruthy();
+  expect(startButton().disabled).toBe(true);
+  press("Allow microphones");
+  expect(microphones.requestAccess).toHaveBeenCalled();
+});
+
+it("keeps a disconnected microphone visible and offers to try again", async () => {
+  snapshot = { ...snapshot, devices: [], inputs: { usb: "lost" } };
+  await open();
+  expect(screen.getByRole("option", { name: "Disconnected" })).toBeTruthy();
+  expect(startButton().disabled).toBe(true);
+  press("Try again");
+  expect(microphones.reconnect).toHaveBeenCalledWith("usb");
 });

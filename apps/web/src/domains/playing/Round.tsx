@@ -2,19 +2,30 @@ import { advance, type LyricView, lyricsAt, type Song } from "@slopstar/game-eng
 import { useEffect, useReducer, useRef, useState } from "react";
 
 import type { Entry } from "../library";
+import { useMicrophones } from "../microphones";
 import { fetchSong, mediaUrl } from "./api";
+import { obstacle, type Singer } from "./domain/singers";
+import { Lobby } from "./Lobby";
 import { Lyrics } from "./Lyrics";
 import { Playback } from "./playback";
 
 const COUNTDOWN = 3;
 
+const OBSTACLES = {
+  singer: "Add at least one singer.",
+  name: "Every singer needs a name.",
+  microphone: "Every singer needs a working microphone.",
+};
+
 interface Props {
   entry: Pick<Entry, "videoId" | "title" | "artist">;
+  singers: readonly Singer[];
+  onSingers: (singers: Singer[]) => void;
   onLeave: () => void;
 }
 
 /** Load a song, then run one round of it. */
-export function Round({ entry, onLeave }: Props) {
+export function Round({ entry, singers, onSingers, onLeave }: Props) {
   const [song, setSong] = useState<Song | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -38,6 +49,8 @@ export function Round({ entry, onLeave }: Props) {
       {!failed && song ? (
         <Stage
           song={song}
+          singers={singers}
+          onSingers={onSingers}
           onLeave={onLeave}
           onFailure={() => {
             setFailed(true);
@@ -54,6 +67,8 @@ export function Round({ entry, onLeave }: Props) {
 
 interface StageProps {
   song: Song;
+  singers: readonly Singer[];
+  onSingers: (singers: Singer[]) => void;
   onLeave: () => void;
   onFailure: () => void;
 }
@@ -62,8 +77,10 @@ function sameView(a: LyricView, b: LyricView): boolean {
   return a.current === b.current && a.next === b.next && a.sung === b.sung;
 }
 
-function Stage({ song, onLeave, onFailure }: StageProps) {
+function Stage({ song, singers, onSingers, onLeave, onFailure }: StageProps) {
   const [phase, send] = useReducer(advance, "lobby");
+  const [microphones, snapshot] = useMicrophones();
+  const missing = obstacle(singers, (id) => snapshot.inputs[id] === "open");
   const [seconds, setSeconds] = useState(COUNTDOWN);
   const [view, setView] = useState(() => lyricsAt(song.lines, 0));
   const backing = useRef<HTMLAudioElement>(null);
@@ -71,6 +88,10 @@ function Stage({ song, onLeave, onFailure }: StageProps) {
   const video = useRef<HTMLVideoElement>(null);
   const progress = useRef<HTMLProgressElement>(null);
   const playback = useRef<Playback>(null);
+
+  useEffect(() => {
+    microphones.select(singers.flatMap(({ deviceId }) => deviceId ?? []));
+  }, [microphones, singers]);
 
   useEffect(() => {
     if (!backing.current || !vocals.current || !video.current) return;
@@ -164,9 +185,22 @@ function Stage({ song, onLeave, onFailure }: StageProps) {
       />
       <audio ref={vocals} src={mediaUrl(song, "vocals")} preload="auto" onError={onFailure} />
       <progress ref={progress} aria-label="Song progress" max={song.durationMs} value={0} />
-      <Lyrics view={view} language={song.language} />
+      {phase !== "lobby" && <Lyrics view={view} language={song.language} />}
+      {phase === "lobby" && (
+        <>
+          <Lobby
+            singers={singers}
+            onChange={onSingers}
+            microphones={microphones}
+            snapshot={snapshot}
+          />
+          {snapshot.access === "granted" && missing && <p>{OBSTACLES[missing]}</p>}
+        </>
+      )}
       <div className="actions">
-        {phase === "lobby" && <Action label="Start" event="start" send={send} />}
+        {phase === "lobby" && (
+          <Action label="Start" event="start" send={send} disabled={missing !== null} />
+        )}
         {phase === "playing" && <Action label="Pause" event="pause" send={send} />}
         {phase === "paused" && <Action label="Resume" event="resume" send={send} />}
         {(phase === "playing" || phase === "paused") && (
@@ -181,10 +215,18 @@ function Stage({ song, onLeave, onFailure }: StageProps) {
 
 type Event = Parameters<typeof advance>[1];
 
-function Action(props: { label: string; event: Event; send: (event: Event) => void }) {
+interface ActionProps {
+  label: string;
+  event: Event;
+  send: (event: Event) => void;
+  disabled?: boolean;
+}
+
+function Action(props: ActionProps) {
   return (
     <button
       type="button"
+      disabled={props.disabled}
       onClick={() => {
         props.send(props.event);
       }}

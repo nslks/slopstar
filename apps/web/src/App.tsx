@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { type Entry, Library } from "./domains/library";
-import { Round } from "./domains/playing";
+import { addSinger, Round, type Singer } from "./domains/playing";
 import { fetchHealth, type Health } from "./health";
 
 type State = { kind: "loading" } | { kind: "loaded"; health: Health } | { kind: "unreachable" };
@@ -18,6 +18,8 @@ export function App() {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   const [singing, setSinging] = useState<Entry | null>(null);
+  // Names and microphones stay between rounds but are never stored.
+  const [singers, setSingers] = useState<Singer[]>(() => addSinger([]));
   const leave = useCallback(() => {
     setSinging(null);
   }, []);
@@ -37,7 +39,9 @@ export function App() {
     };
   }, []);
 
-  if (singing) return <Round entry={singing} onLeave={leave} />;
+  if (singing) {
+    return <Round entry={singing} singers={singers} onSingers={setSingers} onLeave={leave} />;
+  }
 
   return (
     <main>
