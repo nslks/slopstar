@@ -6,3 +6,4 @@ WORKDIR /probe
 FROM base AS models
 RUN pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
 RUN pip install demucs==4.0.1 openai-whisper==20250625
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
