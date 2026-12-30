@@ -1,0 +1,21 @@
+name: USB meter tests
+on:
+  pull_request:
+    paths:
+      - experiments/microphones/**
+      - .github/workflows/usb-probe.yml
+permissions:
+  contents: read
+jobs:
+  meter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          docker run --rm --network none -v "$PWD/experiments/microphones:/probe:ro" -w /probe node:24-alpine \
+            sh -ec 'node --check app.mjs && node --check worklet.mjs && node --test meter.test.mjs'
+      - run: docker build -t usb-smoke experiments/microphones
+      - run: docker run --rm --network none --shm-size=1g usb-smoke
