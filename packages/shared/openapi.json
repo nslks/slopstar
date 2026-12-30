@@ -398,6 +398,84 @@
           }
         }
       }
+    },
+    "/api/session": {
+      "put": {
+        "tags": [
+          "session"
+        ],
+        "summary": "Claim",
+        "operationId": "claimSession",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionClaim"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Another tab controls the game",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/session/release": {
+      "post": {
+        "tags": [
+          "session"
+        ],
+        "summary": "Release",
+        "operationId": "releaseSession",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRelease"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -731,6 +809,61 @@
           "models"
         ],
         "title": "Provenance"
+      },
+      "SessionClaim": {
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{8,64}$",
+            "title": "Clientid"
+          },
+          "videoId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{11}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Videoid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clientId",
+          "videoId"
+        ],
+        "title": "SessionClaim"
+      },
+      "SessionProblem": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "const": "session_busy",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "SessionProblem"
+      },
+      "SessionRelease": {
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{8,64}$",
+            "title": "Clientid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clientId"
+        ],
+        "title": "SessionRelease"
       },
       "SongDocument": {
         "properties": {
