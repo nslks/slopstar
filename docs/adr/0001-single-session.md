@@ -1,6 +1,6 @@
 # ADR 0001 — One active session per instance
 
-Accepted · 2026-12-30
+Partially superseded by [ADR 0003](0003-local-prototype.md) for access and phone scope. The one-session rule stands. Originally accepted · 2026-12-30
 
 ## Context
 

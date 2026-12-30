@@ -3,11 +3,8 @@
 | Term | Meaning |
 | --- | --- |
 | Instance | Independent installation with one shared library and at most one active game session. |
-| Owner | Operator who alone can issue invitations and revoke browser access. |
-| Authorized browser | Browser with full game, library and shared settings access. |
-| Invitation | One-time grant redeemed by a browser after confirmation. |
 | Session | Period of control by one main screen, possibly spanning several rounds. |
-| Microphone link | Temporary session credential for joining as a phone microphone. |
+| Microphone link | Future phone feature. Temporary session credential for joining as a phone microphone. |
 | Round | One full song with one to four singers. |
 | Song | Library entry keyed by YouTube video ID. |
 | Ready | Eligible for playback and scoring, including random selection. |

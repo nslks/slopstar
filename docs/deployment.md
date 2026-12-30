@@ -1,12 +1,9 @@
-# Deployment targets
+# Local installation target
 
-No published installation exists yet. The distribution goal is one versioned GHCR image with Docker Compose instructions for independent operators.
+The first release targets a single computer with Docker Compose. No image or startup command is available yet. [ADR 0003](adr/0003-local-prototype.md) explains the scope.
 
-| Target | Access and verification |
-| --- | --- |
-| Private VPS | HTTPS, owner-controlled invitations and access revocation. Test from a separate phone before a gathering. |
-| Local Docker | Keep access protection enabled unless the operator explicitly opts out on an isolated network. Verify phone access over trusted HTTPS. |
+1. Start the complete installation together. Keep the API, worker and storage private to the installation. Expose browser endpoints only on the host loopback interface.
+2. Open the game on localhost and grant USB microphone permission to the browser. Confirm a second device on the LAN cannot reach it. The application has no login, so use a trusted computer.
+3. Check internet access for YouTube. Test concurrent playback and local processing. Verify that recreating containers retains the library and settings and discards results and live audio.
 
-A phone sees its own localhost. A plain HTTP LAN address does not provide the secure context required for microphone access. See [browser requirements](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
-
-Before distribution, verify library and settings persistence across container recreation, confirm temporary guest links expire and document recovery and rollback. Builds on main must never publish a release or deploy automatically.
+Public hosting and phone pairing are outside the first release. Document recovery and rollback before distribution. Builds on main must never publish a release or deploy automatically.
