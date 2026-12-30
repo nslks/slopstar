@@ -1,2 +1,15 @@
-# slopstar
-Self-hosted browser karaoke for private gatherings. Product planning and feasibility.
+# SlopStar
+
+A self-hosted browser karaoke game for private gatherings. Choose a song in a Y2K jukebox, connect up to four phones or USB microphones and sing the same melody on one shared screen.
+
+**Planning stage.** There is no playable build or published image yet. The [first investigation](https://github.com/nslks/slopstar/issues/1) must establish which YouTube-only features are permitted and technically possible. A video URL does not grant permission to store or remix media.
+
+## Start here
+
+- Read the [approved product specification](docs/product-spec.md) and [glossary](GLOSSARY.md).
+- Explore [gameplay](docs/game-mechanics.md), [design](docs/design.md) and [architecture questions](docs/architecture.md).
+- Follow the [decision records](docs/adr/README.md) and the [GitHub backlog](https://github.com/nslks/slopstar/issues).
+- For contributions, read [CONTRIBUTING](CONTRIBUTING.md), [AGENTS](AGENTS.md) and [development](docs/development.md).
+- Review the [deployment goals](docs/deployment.md) before planning an installation.
+
+The [MIT license](LICENSE) covers this project's code and documentation. Music, videos and lyrics require their own permissions.
