@@ -1,6 +1,6 @@
 # Feasibility experiments
 
-These are investigation plans. No executable prototypes or measurement results are included. See [ADR 0010](../docs/adr/0010-compatibility.md).
+Each directory identifies its evidence, limitations and remaining tests. See [ADR 0010](../docs/adr/0010-compatibility.md).
 
 - [YouTube feasibility](youtube/README.md) · [#17](https://github.com/nslks/slopstar/issues/17)
 - [Song preparation](song-processing/README.md) · [#18](https://github.com/nslks/slopstar/issues/18)
