@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>SlopStar USB input probe</title>
+<style>
+  body { margin: 3rem auto; max-width: 62rem; padding: 0 1rem; font: 1rem/1.5 system-ui; color: #eef4fa; background: #101520; }
+  button, select { font: inherit; max-width: 100%; padding: .5rem; }
+  section { border-top: 1px solid #536478; padding: 1rem 0; }
+  meter { width: 100%; height: 1.5rem; }
+  output { display: block; font-variant-numeric: tabular-nums; }
+</style>
+<h1>USB input probe</h1>
+<p>Choose one to four independent inputs. This page measures levels locally without recording or speaker playback.</p>
+<button id="discover">Allow access and list inputs</button>
+<button id="start" disabled>Start</button>
+<button id="stop" disabled>Stop</button>
+<p id="status" role="status">Connect USB microphones first.</p>
+<p id="timing"></p>
+<main></main>
+<script type="module" src="./app.mjs"></script>
+</html>
