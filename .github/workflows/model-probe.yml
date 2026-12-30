@@ -1,0 +1,20 @@
+name: Model fixture checks
+on:
+  pull_request:
+    paths:
+      - experiments/model-probe/**
+      - .github/workflows/model-probe.yml
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build --target base -t model-probe experiments/model-probe
+      - run: |
+          docker run --rm --network none -v "$PWD/experiments/model-probe:/probe:ro" model-probe python -m unittest -v
+          docker run --rm --network none -v "$PWD/experiments/model-probe:/probe:ro" model-probe python probe.py pitch
