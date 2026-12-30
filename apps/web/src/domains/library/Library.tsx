@@ -4,7 +4,7 @@ import { AddSong } from "./AddSong";
 import { type Entry, retryEntry, watchLibrary } from "./api";
 import { describeProblem, describeStatus } from "./messages";
 
-export function Library() {
+export function Library({ onSing }: { onSing: (entry: Entry) => void }) {
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [connected, setConnected] = useState(true);
   const [problem, setProblem] = useState<string | null>(null);
@@ -45,6 +45,17 @@ export function Library() {
                 <strong>{entry.title}</strong> · {entry.artist}
               </span>
               <span>{describeStatus(entry)}</span>
+              {entry.status === "ready" && (
+                <button
+                  type="button"
+                  aria-label={`Sing ${entry.title}`}
+                  onClick={() => {
+                    onSing(entry);
+                  }}
+                >
+                  Sing
+                </button>
+              )}
               {entry.status === "failed" && (
                 <button
                   type="button"
