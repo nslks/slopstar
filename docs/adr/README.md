@@ -7,5 +7,11 @@ Read the product specification and relevant accepted records before changing beh
 | [0001 — One active session per instance](0001-single-session.md) | Partially superseded by 0003 |
 | [0002 — YouTube as the only song input](0002-youtube-only.md) | Accepted |
 | [0003 — Local Docker and USB first](0003-local-prototype.md) | Accepted |
+| [0004 — Use a modular monolith in one repository](0004-modular-monolith.md) | Accepted |
+| [0005 — Separate interactive work from preparation](0005-local-runtime.md) | Accepted |
+| [0006 — Use REST, SSE and generated types](0006-api-contracts.md) | Accepted |
+| [0007 — Drive a browser engine from playback time](0007-browser-engine.md) | Accepted |
+| [0008 — Version prepared data independently from the worker](0008-song-pipeline.md) | Accepted |
+| [0009 — Use the same Docker checks locally and in CI](0009-quality.md) | Accepted |
 
-Use sequential filenames such as `0004-short-title.md`. Include date, status, context, decision, alternatives, consequences, verification and related issues or sources. Link accepted decisions from affected documentation and issues. When a decision changes, add a new record and link both directions using the Superseded status. Keep historical reasoning intact. Track implementation progress in GitHub.
+Use sequential filenames such as `0010-short-title.md`. Include date, status, context, decision, alternatives, consequences, verification and related issues or sources. Link accepted decisions from affected documentation and issues. When a decision changes, add a new record and link both directions using the Superseded status. Keep historical reasoning intact. Track implementation progress in GitHub.

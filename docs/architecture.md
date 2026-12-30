@@ -1,14 +1,13 @@
-# Architecture review
+# Architecture
 
-[ADR 0003](adr/0003-local-prototype.md) keeps the game on one computer. Organize web, API and worker in one monorepo. The browser handles live gameplay and USB audio. The API manages the library, settings and single session. A local worker prepares songs in the background. Prefer self-hosted open-source tools without paid services. Frameworks, storage and packaging remain open.
+The [overview](architecture/overview.md) describes the accepted design. The stack is selected. Implementation and measurements are pending.
 
-| Decision | Evidence needed |
+| Topic | Guidance |
 | --- | --- |
-| Media boundary | [Allowed YouTube operations](https://github.com/nslks/slopstar/issues/17), source loss and availability of authorized reference data |
-| Work placement | Measure local worker contention using concurrent preparation and playback measurements |
-| Audio path | Measure USB latency, jitter, feedback and synchronization on a shared timeline |
-| Session authority | Competing tabs and abandoned local sessions |
-| Storage | Separate durable library data and settings from transient audio and results |
-| Rendering | Compare TV readability, video player constraints and frame stability at four lanes |
+| Ownership | [Domains](architecture/domains.md) and [dependency rules](architecture/dependency-rules.md) |
+| State | [Data flow](architecture/data-flow.md) and [API contract](contracts/api.md) |
+| Song preparation | [Pipeline](architecture/processing-pipeline.md) and [song format](contracts/song-format.md) |
+| Playback | [Audio engine](architecture/audio-engine.md) and [round behavior](game-mechanics.md) |
+| Delivery | [Development](development.md), [testing](testing.md) and [deployment](deployment.md) |
 
-Discuss the architecture before writing application code. Record assumptions to test, then refine technical issues. A feasibility result on authorized fixtures alone cannot settle YouTube support. Record decisions in the [ADR index](adr/README.md).
+Use the [decision index](adr/README.md) for rationale. The [first epic](https://github.com/nslks/slopstar/issues/1) gates dependent features. Record permitted source operations, conversion quality, laptop resource contention and real USB timing separately. Success on isolated fixtures cannot establish YouTube support.

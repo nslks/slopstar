@@ -7,3 +7,7 @@
 5. Update affected docs. Open a PR linking the issue with “Closes #N”. Track progress on GitHub. Do not tag, publish or deploy without an explicit request.
 
 No particular assistant, provider, editor or conversation history is required.
+
+## Implementation workflow
+
+Read [architecture](docs/architecture.md) and follow [the definition of done](CONTRIBUTING.md#definition-of-done). Satisfy all criteria within scope, include tests and documentation, enforce dependency rules and leave no partial placeholders or new lint or type errors. Require passing CI checks. Use [make check](docs/development.md) after foundation tooling exists. Never report planned checks as passing.
