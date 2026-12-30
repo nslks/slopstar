@@ -39,7 +39,14 @@ module = ["slopstar_worker.*", "test_worker"]
 disallow_untyped_calls = false
 
 [[tool.mypy.overrides]]
-module = "yt_dlp.*"
+module = [
+    "demucs.*",
+    "faster_whisper.*",
+    "pyphen.*",
+    "swift_f0.*",
+    "torch.*",
+    "yt_dlp.*",
+]
 ignore_missing_imports = true
 follow_imports = "skip"
 
@@ -94,9 +101,16 @@ protected_modules = [
     "slopstar_api.*.storage",
     "slopstar_api.library.oembed",
     "slopstar_api.processing.rq_queue",
+    "slopstar_api.processing.song_files",
     "slopstar_api.processing.workspaces",
 ]
-allowed_importers = ["slopstar_api.main", "slopstar_worker.main", "slopstar_worker.jobs"]
+allowed_importers = [
+    "slopstar_api.*.http",
+    "slopstar_api.main",
+    "slopstar_worker.jobs",
+    "slopstar_worker.main",
+    "slopstar_worker.stages",
+]
 
 [[tool.importlinter.contracts]]
 name = "The application does not depend on the worker"

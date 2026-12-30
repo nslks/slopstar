@@ -292,6 +292,112 @@
           }
         }
       }
+    },
+    "/api/songs/{video_id}": {
+      "get": {
+        "tags": [
+          "songs"
+        ],
+        "summary": "Read",
+        "operationId": "readSong",
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SongDocument"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not prepared or no such file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SongProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/songs/{video_id}/{name}": {
+      "get": {
+        "tags": [
+          "songs"
+        ],
+        "summary": "Media",
+        "operationId": "readSongMedia",
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Video Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not prepared or no such file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SongProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -407,6 +513,24 @@
         "title": "Health",
         "description": "Availability of the services behind the application."
       },
+      "Line": {
+        "properties": {
+          "syllables": {
+            "items": {
+              "$ref": "#/components/schemas/Syllable"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Syllables"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "syllables"
+        ],
+        "title": "Line"
+      },
       "LinkRequest": {
         "properties": {
           "url": {
@@ -420,6 +544,54 @@
           "url"
         ],
         "title": "LinkRequest"
+      },
+      "Media": {
+        "properties": {
+          "video": {
+            "type": "string",
+            "pattern": "^[a-z]+\\.(mp4|m4a)$",
+            "title": "Video"
+          },
+          "backing": {
+            "type": "string",
+            "pattern": "^[a-z]+\\.(mp4|m4a)$",
+            "title": "Backing"
+          },
+          "vocals": {
+            "type": "string",
+            "pattern": "^[a-z]+\\.(mp4|m4a)$",
+            "title": "Vocals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "video",
+          "backing",
+          "vocals"
+        ],
+        "title": "Media"
+      },
+      "ModelReference": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "\\S",
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "version"
+        ],
+        "title": "ModelReference"
       },
       "NewEntry": {
         "properties": {
@@ -448,6 +620,40 @@
           "artist"
         ],
         "title": "NewEntry"
+      },
+      "Note": {
+        "properties": {
+          "startMs": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Startms"
+          },
+          "endMs": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Endms"
+          },
+          "pitch": {
+            "type": "integer",
+            "maximum": 127.0,
+            "minimum": 0.0,
+            "title": "Pitch",
+            "description": "MIDI note number, 69 is A4"
+          },
+          "golden": {
+            "type": "boolean",
+            "title": "Golden"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "startMs",
+          "endMs",
+          "pitch",
+          "golden"
+        ],
+        "title": "Note"
       },
       "Preview": {
         "properties": {
@@ -503,6 +709,102 @@
         ],
         "title": "Problem"
       },
+      "Provenance": {
+        "properties": {
+          "pipelineVersion": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Pipelineversion"
+          },
+          "models": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ModelReference"
+            },
+            "type": "object",
+            "title": "Models"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pipelineVersion",
+          "models"
+        ],
+        "title": "Provenance"
+      },
+      "SongDocument": {
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1,
+            "title": "Schemaversion"
+          },
+          "videoId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{11}$",
+            "title": "Videoid"
+          },
+          "durationMs": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Durationms"
+          },
+          "language": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}$",
+            "title": "Language"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Lines"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Notes"
+          },
+          "media": {
+            "$ref": "#/components/schemas/Media"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schemaVersion",
+          "videoId",
+          "durationMs",
+          "language",
+          "lines",
+          "notes",
+          "media",
+          "provenance"
+        ],
+        "title": "SongDocument"
+      },
+      "SongProblem": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "const": "unknown_song",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "SongProblem"
+      },
       "Suggestion": {
         "properties": {
           "title": {
@@ -520,6 +822,34 @@
           "artist"
         ],
         "title": "Suggestion"
+      },
+      "Syllable": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "pattern": "\\S",
+            "title": "Text"
+          },
+          "startMs": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Startms"
+          },
+          "endMs": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Endms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "startMs",
+          "endMs"
+        ],
+        "title": "Syllable",
+        "description": "A sung text part. The first syllable of a new word starts with a space."
       },
       "ValidationError": {
         "properties": {

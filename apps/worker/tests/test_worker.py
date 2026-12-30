@@ -10,6 +10,7 @@ from redis import Redis
 from slopstar_api.database import open_database, upgrade
 from slopstar_api.library import EntryStatus, LibraryEntry, PreparationTracker, job_of
 from slopstar_api.library.storage import SqlLibraryRepository
+from slopstar_api.processing import FailureReason, PreparationError, StageContext
 from slopstar_api.processing.rq_queue import RqPreparationQueue
 from slopstar_api.queue import WORKER_PRESENCE_KEY, QueueProbe, connect, connect_for_requests
 from slopstar_worker import jobs
@@ -25,6 +26,13 @@ ENTRY = LibraryEntry(
 )
 
 
+class NoVocalsStage:
+    name = "separate"
+
+    def run(self, context: StageContext) -> None:
+        raise PreparationError(FailureReason.NO_VOCALS)
+
+
 @pytest.fixture
 def redis() -> Iterator[Redis]:
     connection = connect()
@@ -38,7 +46,7 @@ def redis() -> Iterator[Redis]:
 def library(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SqlLibraryRepository:
     monkeypatch.setenv("SLOPSTAR_DATA_DIR", str(tmp_path))
     # The forked job inherits this, so it never tries to retrieve a video.
-    monkeypatch.setattr(jobs, "build_stages", lambda: [jobs.SeparateStage()])
+    monkeypatch.setattr(jobs, "build_stages", lambda songs: [NoVocalsStage()])
     engine = open_database(tmp_path)
     upgrade(engine)
     repository = SqlLibraryRepository(engine)
@@ -64,7 +72,7 @@ def test_every_entry_reaches_a_result(
     for _ in range(deliveries):
         RqPreparationQueue(redis).request(job_of(ENTRY))
     worker_for(redis).work(burst=True)
-    assert status(library) == (EntryStatus.FAILED, "unsupported")
+    assert status(library) == (EntryStatus.FAILED, "no_vocals")
     assert RqPreparationQueue(redis).waiting() == set()
 
 

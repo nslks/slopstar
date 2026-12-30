@@ -22,6 +22,7 @@ from slopstar_api.library import (
 from slopstar_api.library.oembed import OEmbedMetadataSource
 from slopstar_api.library.storage import SqlLibraryRepository
 from slopstar_api.main import create_app
+from slopstar_api.processing.song_files import SongFiles
 
 VIDEO = "abcdefghi-_"
 SONG = {"url": f"https://youtu.be/{VIDEO}", "title": "Song", "artist": "Band"}
@@ -59,6 +60,7 @@ def connect(tmp_path: Path) -> Iterator[Callable[[Handler], TestClient]]:
             create_app(
                 NoProbe(),
                 LibraryService(SqlLibraryRepository(engine), metadata, RecordedRequests()),
+                SongFiles(tmp_path),
             )
         )
 
@@ -227,7 +229,9 @@ def test_only_failed_entries_can_be_retried(tmp_path: Path) -> None:
     repository = SqlLibraryRepository(engine)
     requests = RecordedRequests()
     metadata = OEmbedMetadataSource(httpx.MockTransport(found))
-    client = TestClient(create_app(NoProbe(), LibraryService(repository, metadata, requests)))
+    client = TestClient(
+        create_app(NoProbe(), LibraryService(repository, metadata, requests), SongFiles(tmp_path))
+    )
     retry = f"/api/library/entries/{VIDEO}/retry"
     assert client.post(retry).status_code == 404
     client.post("/api/library/entries", json=SONG)
@@ -237,7 +241,7 @@ def test_only_failed_entries_can_be_retried(tmp_path: Path) -> None:
     tracker = PreparationTracker(repository)
     assert tracker.claim(first, "retrieve")
     assert client.post(retry).status_code == 409
-    assert tracker.fail(first, "unsupported")
+    assert tracker.fail(first, "no_vocals")
     response = client.post(retry)
     assert response.status_code == 202
     assert (response.json()["status"], response.json()["error"]) == ("queued", None)

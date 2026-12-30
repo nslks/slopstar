@@ -3,14 +3,19 @@ import { type Entry, LibraryError } from "./api";
 const STAGES: Record<string, string> = {
   retrieve: "Downloading video",
   separate: "Separating vocals",
+  transcribe: "Recognizing lyrics",
+  pitch: "Detecting notes",
+  assemble: "Finishing",
 };
 
 const FAILURES: Record<string, string> = {
   interrupted: "Preparation was interrupted several times.",
+  model_unavailable: "The recognition models could not be downloaded.",
+  no_vocals: "No singing was found.",
+  out_of_memory: "Docker needs more memory to prepare this song.",
   network_error: "YouTube could not be reached.",
   source_too_long: "The video is longer than 20 minutes.",
   source_unavailable: "The video is private, removed, live or otherwise unavailable.",
-  unsupported: "The video was downloaded, but this version cannot prepare songs further yet.",
 };
 
 export function describeStatus(entry: Entry): string {

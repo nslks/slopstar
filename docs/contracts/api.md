@@ -27,6 +27,8 @@ Links to anything other than one YouTube video return 400 with `invalid_link`. T
 
 The preview asks YouTube's public oEmbed endpoint for the title and channel. It sends the video ID only. Private, removed and non-embeddable videos yield no suggestion, so the user enters both names.
 
+`GET /api/songs/{videoId}` returns the [prepared song](song-format.md) of a ready entry. `GET /api/songs/{videoId}/{name}` serves the media files that the document names and supports range requests.
+
 A failed entry explains itself with a code in `error`:
 
 | Code | Meaning |
@@ -35,7 +37,9 @@ A failed entry explains itself with a code in `error`:
 | `network_error` | YouTube could not be reached or refused repeatedly |
 | `source_unavailable` | The video is private, removed, restricted, live or has no usable format |
 | `source_too_long` | The video is longer than 20 minutes |
-| `unsupported` | This version cannot prepare the song further. Currently every retrieved song ends here. |
+| `model_unavailable` | The recognition models could not be downloaded |
+| `no_vocals` | No singing was found |
+| `out_of_memory` | Docker ended a model for lack of memory |
 | `internal_error` | Unexpected failure. The worker log has the details. |
 
 ## Conventions
