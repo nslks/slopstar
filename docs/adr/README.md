@@ -15,6 +15,7 @@ Read the product specification and relevant accepted records before changing beh
 | [0009 — Use the same Docker checks locally and in CI](0009-quality.md) | Accepted |
 | [0010 — Desktop compatibility and reproducible experiments](0010-compatibility.md) | Accepted |
 | [0011 — Retrieve YouTube media locally with yt-dlp](0011-local-media-retrieval.md) | Accepted |
-| [0012 — Prepare songs with Demucs, Whisper and SwiftF0](0012-preparation-models.md) | Proposed |
+| [0012 — Prepare songs with Demucs, Whisper and SwiftF0](0012-preparation-models.md) | Accepted |
+| [0013 — Score hit time per note](0013-scoring.md) | Accepted |
 
-Use sequential filenames such as `0013-short-title.md`. Include date, status, context, decision, alternatives, consequences, verification and related issues or sources. Link accepted decisions from affected documentation and issues. When a decision changes, add a new record and link both directions using the Superseded status. Keep historical reasoning intact. Track implementation progress in GitHub.
+Use sequential filenames such as `0014-short-title.md`. Include date, status, context, decision, alternatives, consequences, verification and related issues or sources. Link accepted decisions from affected documentation and issues. When a decision changes, add a new record and link both directions using the Superseded status. Keep historical reasoning intact. Track implementation progress in GitHub.

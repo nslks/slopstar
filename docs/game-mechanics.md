@@ -12,4 +12,4 @@ Follow [the baseline](product-spec.md#3-round-flow) for the controls and results
 | Abort | Exit without results |
 | Finish | Show temporary results until replay, selection or exit |
 
-For scoring review, compare equivalent performances an octave apart, silence, early and late notes, sustained notes and a golden note. Require identical outcomes for octave shifts. Define an explicit policy for comparing different difficulty levels before implementing winner selection. See [scoring](https://github.com/nslks/slopstar/issues/32).
+[ADR 0013](adr/0013-scoring.md) defines tolerances, points, golden notes, hit rate and ranking.
