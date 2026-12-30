@@ -1,12 +1,11 @@
 """Rules for library entries."""
 
-import re
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 from typing import Protocol
 
-VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
+from slopstar_api.library._links import VIDEO_ID
 
 
 class EntryStatus(StrEnum):

@@ -18,7 +18,7 @@ def lint(tmp_path: Path, module: str = "", statement: str = "") -> subprocess.Co
         with (tmp_path / module).open("a") as file:
             file.write(f"\n{statement}\n")
     return subprocess.run(
-        ["lint-imports", "--no-cache", "--config", str(ROOT / "pyproject.toml")],
+        ["lint-imports", "--no-cache", str(ROOT / "pyproject.toml")],
         cwd=tmp_path,
         env=os.environ | {"PYTHONPATH": str(tmp_path), "COLUMNS": "200"},
         capture_output=True,
@@ -44,6 +44,8 @@ def test_accepts_permitted_imports(tmp_path: Path, module: str, statement: str) 
     ("module", "statement", "contract"),
     [
         ("slopstar_api/library/_domain.py", "import sqlalchemy", "Domain rules stay free"),
+        ("slopstar_api/library/_service.py", "import httpx", "Domain rules stay free"),
+        ("slopstar_api/queue.py", "import slopstar_api.library.oembed", "Only the startup modules"),
         (
             "slopstar_api/library/_domain.py",
             "import slopstar_api.database",
@@ -51,7 +53,11 @@ def test_accepts_permitted_imports(tmp_path: Path, module: str, statement: str) 
         ),
         ("slopstar_api/library/storage.py", "import slopstar_api.settings._domain", "Contexts use"),
         ("slopstar_worker/main.py", "import slopstar_api.library._domain", "Contexts use"),
-        ("slopstar_api/queue.py", "import slopstar_api.library.storage", "Only the startup"),
+        (
+            "slopstar_api/queue.py",
+            "import slopstar_api.library.storage",
+            "Only the startup modules",
+        ),
         ("slopstar_api/database.py", "import slopstar_worker.main", "The application does not"),
         (
             "slopstar_api/database.py",
