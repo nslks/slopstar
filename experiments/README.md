@@ -4,6 +4,7 @@ Each directory identifies its evidence, limitations and remaining tests. See [AD
 
 - [YouTube feasibility](youtube/README.md) · [#17](https://github.com/nslks/slopstar/issues/17)
 - [Song preparation](song-processing/README.md) · [#18](https://github.com/nslks/slopstar/issues/18)
+- [Local model probe](model-probe/README.md) · [#18](https://github.com/nslks/slopstar/issues/18)
 - [Pitch detection](pitch-detection/README.md) · [#52](https://github.com/nslks/slopstar/issues/52)
 - [USB microphones](microphones/README.md) · [#52](https://github.com/nslks/slopstar/issues/52)
 
