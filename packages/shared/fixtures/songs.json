@@ -1,0 +1,54 @@
+{
+  "valid": {
+    "schemaVersion": 1,
+    "videoId": "abcdefghi-_",
+    "durationMs": 4000,
+    "language": "en",
+    "lines": [
+      {
+        "syllables": [
+          { "text": "La", "startMs": 0, "endMs": 500 },
+          { "text": "-la", "startMs": 500, "endMs": 900 }
+        ]
+      },
+      { "syllables": [{ "text": " Ünd", "startMs": 2000, "endMs": 4000 }] }
+    ],
+    "notes": [
+      { "startMs": 0, "endMs": 900, "pitch": 69, "golden": false },
+      { "startMs": 2000, "endMs": 4000, "pitch": 0, "golden": true }
+    ],
+    "media": { "video": "video.mp4", "backing": "backing.m4a", "vocals": "vocals.m4a" },
+    "provenance": {
+      "pipelineVersion": 1,
+      "models": { "separate": { "name": "synthetic", "version": "1" } }
+    }
+  },
+  "invalid": [
+    { "name": "newer version", "path": ["schemaVersion"], "value": 2 },
+    { "name": "missing version", "path": ["schemaVersion"], "value": null },
+    { "name": "version as text", "path": ["schemaVersion"], "value": "1" },
+    { "name": "bad video ID", "path": ["videoId"], "value": "short" },
+    { "name": "no duration", "path": ["durationMs"], "value": 0 },
+    { "name": "end after the song", "path": ["durationMs"], "value": 3999 },
+    { "name": "fractional time", "path": ["notes", 0, "endMs"], "value": 900.5 },
+    { "name": "time as text", "path": ["notes", 0, "endMs"], "value": "900" },
+    { "name": "negative start", "path": ["notes", 0, "startMs"], "value": -1 },
+    { "name": "empty note", "path": ["notes", 0, "endMs"], "value": 0 },
+    { "name": "overlapping notes", "path": ["notes", 0, "endMs"], "value": 2001 },
+    { "name": "pitch out of range", "path": ["notes", 0, "pitch"], "value": 128 },
+    { "name": "golden as number", "path": ["notes", 0, "golden"], "value": 1 },
+    { "name": "no notes", "path": ["notes"], "value": [] },
+    { "name": "no lines", "path": ["lines"], "value": [] },
+    { "name": "line without syllables", "path": ["lines", 0, "syllables"], "value": [] },
+    { "name": "blank syllable", "path": ["lines", 0, "syllables", 0, "text"], "value": " " },
+    { "name": "overlapping lines", "path": ["lines", 0, "syllables", 1, "endMs"], "value": 2001 },
+    { "name": "path as media", "path": ["media", "video"], "value": "../video.mp4" },
+    { "name": "missing media", "path": ["media", "vocals"], "value": null },
+    { "name": "unknown field", "path": ["player"], "value": "name" },
+    {
+      "name": "model without version",
+      "path": ["provenance", "models", "separate", "version"],
+      "value": ""
+    }
+  ]
+}
