@@ -6,7 +6,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from slopstar_api.database import Base
-from slopstar_api.settings.domain import SoundSettings
+from slopstar_api.settings._domain import SoundSettings
 
 ONLY_ROW = 1
 

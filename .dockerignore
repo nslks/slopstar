@@ -6,6 +6,8 @@
 !pnpm-workspace.yaml
 !tsconfig.base.json
 !eslint.config.js
+!.dependency-cruiser.js
+!tools
 !.prettierrc.json
 !.prettierignore
 !pyproject.toml

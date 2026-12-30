@@ -1,6 +1,6 @@
 """Song identity and metadata. Other contexts import from this package only."""
 
-from slopstar_api.library.domain import (
+from slopstar_api.library._domain import (
     DuplicateEntryError,
     EntryStatus,
     LibraryEntry,

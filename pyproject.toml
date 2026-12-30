@@ -5,7 +5,7 @@ requires-python = "==3.13.*"
 dependencies = ["slopstar-api", "slopstar-worker"]
 
 [dependency-groups]
-dev = ["httpx==0.29.0", "mypy==2.5.0", "pytest==9.2.0", "ruff==0.17.8"]
+dev = ["httpx==0.29.0", "import-linter==2.18", "mypy==2.5.0", "pytest==9.2.0", "ruff==0.17.8"]
 
 [tool.uv]
 package = false
@@ -39,3 +39,47 @@ disallow_untyped_calls = false
 [tool.pytest.ini_options]
 testpaths = ["apps/api/tests", "apps/worker/tests"]
 addopts = ["--import-mode=importlib", "--strict-markers", "-p", "no:cacheprovider"]
+
+[tool.importlinter]
+root_packages = ["slopstar_api", "slopstar_worker"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Domain rules stay free of frameworks and infrastructure"
+type = "forbidden"
+source_modules = ["slopstar_api.*._domain"]
+forbidden_modules = [
+    "alembic",
+    "fastapi",
+    "pydantic",
+    "redis",
+    "rq",
+    "slopstar_api.*.storage",
+    "slopstar_api.database",
+    "slopstar_api.main",
+    "slopstar_api.queue",
+    "sqlalchemy",
+    "starlette",
+    "uvicorn",
+]
+
+[[tool.importlinter.contracts]]
+name = "Contexts use each other through their package only"
+type = "private_modules"
+
+[[tool.importlinter.contracts]]
+name = "Only the startup modules choose storage"
+type = "protected"
+protected_modules = ["slopstar_api.*.storage"]
+allowed_importers = ["slopstar_api.main", "slopstar_worker.main"]
+
+[[tool.importlinter.contracts]]
+name = "The application does not depend on the worker"
+type = "forbidden"
+source_modules = ["slopstar_api"]
+forbidden_modules = ["slopstar_worker"]
+
+[[tool.importlinter.contracts]]
+name = "Modules have no import cycles"
+type = "acyclic_siblings"
+ancestors = ["slopstar_api", "slopstar_worker"]

@@ -14,7 +14,7 @@ Generate synthetic test tones with known pitch, level and duration. Include sile
 
 For the [hardware investigation](https://github.com/nslks/slopstar/issues/52), record computer, browser, interface, sample rate, device count, actual latency, drift, frame times and dropouts. Repeat idle and during processing. Mark untested cases explicitly. Track 60 FPS at 1080p as a target until a reference setup is measured.
 
-PR checks cover formatting, lint, types, unit, component, integration and architecture tests, domain coverage, frontend build and Docker builds. Record reproducible E2E and hardware evidence for relevant changes. Required checks must pass before merge. The [Check workflow](../.github/workflows/check.yml) runs `make check` and starts the built application. Architecture tests, domain coverage and E2E tests join it with [#53](https://github.com/nslks/slopstar/issues/53), [#20](https://github.com/nslks/slopstar/issues/20) and [#58](https://github.com/nslks/slopstar/issues/58).
+PR checks cover formatting, lint, types, unit, component, integration and architecture tests, domain coverage, frontend build and Docker builds. Record reproducible E2E and hardware evidence for relevant changes. Required checks must pass before merge. The [Check workflow](../.github/workflows/check.yml) runs `make check` and starts the built application. That includes the architecture checks. Domain coverage and E2E tests join it with [#20](https://github.com/nslks/slopstar/issues/20) and [#58](https://github.com/nslks/slopstar/issues/58).
 
 ## Desktop compatibility
 
