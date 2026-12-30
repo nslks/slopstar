@@ -28,6 +28,7 @@ ENTRY = LibraryEntry(
     title="Título",
     artist="Künstler",
     added_at=datetime(2026, 12, 30, 20, 0, 0, 123456, tzinfo=UTC),
+    job_id="job",
     status=EntryStatus.PROCESSING,
     stage="separate",
     progress=0.4,
@@ -70,7 +71,9 @@ def test_upgrade_preserves_a_library_from_the_first_schema(tmp_path: Path) -> No
             )
         )
     upgrade(engine)
-    assert SqlLibraryRepository(engine).list() == [ENTRY]
+    [entry] = SqlLibraryRepository(engine).list()
+    assert len(entry.job_id) == 32
+    assert replace(entry, job_id="job") == ENTRY
     assert SqlSettingsRepository(engine).load() == SoundSettings()
     engine.dispose()
 
@@ -99,11 +102,12 @@ def test_library_lists_newest_first_across_time_zones(engine: Engine) -> None:
     assert library.list() == [later, ENTRY]
 
 
-def test_library_updates_and_removes_entries(engine: Engine) -> None:
+def test_library_advances_and_removes_entries(engine: Engine) -> None:
     library = SqlLibraryRepository(engine)
     library.add(ENTRY)
     failed = replace(ENTRY, status=EntryStatus.FAILED, stage=None, progress=None, error="No signal")
-    library.update(failed)
+    assert library.advance(ENTRY, failed)
+    assert not library.advance(ENTRY, failed)
     assert library.get(ENTRY.video_id) == failed
     library.remove(ENTRY.video_id)
     assert library.get(ENTRY.video_id) is None
@@ -111,8 +115,7 @@ def test_library_updates_and_removes_entries(engine: Engine) -> None:
 
 def test_late_changes_do_not_restore_a_removed_entry(engine: Engine) -> None:
     library = SqlLibraryRepository(engine)
-    with pytest.raises(UnknownEntryError):
-        library.update(ENTRY)
+    assert not library.advance(ENTRY, ENTRY)
     with pytest.raises(UnknownEntryError):
         library.remove(ENTRY.video_id)
     assert library.list() == []

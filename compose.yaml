@@ -27,8 +27,12 @@ services:
     build: { context: ., dockerfile: docker/Dockerfile, target: worker }
     init: true
     environment:
+      SLOPSTAR_DATA_DIR: /data
       SLOPSTAR_REDIS_URL: redis://redis:6379/0
+    volumes:
+      - data:/data
     depends_on:
+      app: { condition: service_healthy } # applies the migrations
       redis: { condition: service_healthy }
 
   redis:

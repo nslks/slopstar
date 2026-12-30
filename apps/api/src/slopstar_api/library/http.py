@@ -6,7 +6,14 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict, StringConstraints
 from pydantic.alias_generators import to_camel
 
-from slopstar_api.library import EntryStatus, InvalidLinkError, LibraryEntry, LibraryService
+from slopstar_api.library import (
+    EntryStatus,
+    InvalidLinkError,
+    LibraryEntry,
+    LibraryService,
+    NotFailedError,
+    UnknownEntryError,
+)
 
 Link = Annotated[str, StringConstraints(max_length=2000)]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -51,7 +58,7 @@ class Preview(_Model):
 
 
 class Problem(BaseModel):
-    detail: Literal["invalid_link", "unknown_entry"]
+    detail: Literal["invalid_link", "not_failed", "unknown_entry"]
 
 
 INVALID_LINK: dict[int | str, dict[str, Any]] = {
@@ -59,6 +66,10 @@ INVALID_LINK: dict[int | str, dict[str, Any]] = {
 }
 UNKNOWN_ENTRY: dict[int | str, dict[str, Any]] = {
     404: {"model": Problem, "description": "No such entry"}
+}
+
+NOT_FAILED: dict[int | str, dict[str, Any]] = {
+    409: {"model": Problem, "description": "Only failed entries can be retried"}
 }
 
 
@@ -101,5 +112,19 @@ def create_router(library: LibraryService) -> APIRouter:
         if entry is None:
             raise HTTPException(404, "unknown_entry")
         return _entry(entry)
+
+    @router.post(
+        "/entries/{video_id}/retry",
+        operation_id="retryEntry",
+        status_code=202,
+        responses={**UNKNOWN_ENTRY, **NOT_FAILED},
+    )
+    def retry(video_id: str) -> Entry:
+        try:
+            return _entry(library.retry(video_id))
+        except UnknownEntryError as error:
+            raise HTTPException(404, "unknown_entry") from error
+        except NotFailedError as error:
+            raise HTTPException(409, "not_failed") from error
 
     return router
