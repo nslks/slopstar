@@ -1,4 +1,4 @@
-import { type SyntheticEvent, useEffect, useRef, useState } from "react";
+import { type SyntheticEvent, useLayoutEffect, useRef, useState } from "react";
 
 import { addEntry, type Entry, previewLink } from "./api";
 import { describeProblem } from "./messages";
@@ -15,7 +15,7 @@ export function AddSong({ onSelect }: { onSelect: (videoId: string) => void }) {
   const title = useRef<HTMLInputElement>(null);
   const correcting = names !== null;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (correcting) title.current?.focus();
   }, [correcting]);
 

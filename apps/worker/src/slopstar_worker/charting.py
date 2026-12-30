@@ -1,5 +1,6 @@
 """Turn recognized words and pitch frames into lyric lines and target notes."""
 
+import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
@@ -16,7 +17,7 @@ MIN_SYLLABLE_MS = 60
 MIN_NOTE_MS = 100
 MIN_GLIDE_MS = 60  # shorter voiced parts say nothing about the melody
 NEIGHBORS = 8
-MAX_LINE_LENGTH = 42
+MAX_LINE_LENGTH = 40  # characters, exceeded by half a word at most
 LINE_GAP_MS = 1500
 GOLDEN_WINDOW_MS = 30_000
 MIN_GOLDEN_MS = 400
@@ -82,15 +83,26 @@ def _syllables(word: Word, dictionary: pyphen.Pyphen | None) -> list[Syllable]:
 
 
 def _break_lines(words: Iterable[Word]) -> list[list[Word]]:
-    lines: list[list[Word]] = []
-    length = 0
+    """Break at pauses, then split long parts evenly so no word is left alone."""
+    parts: list[list[Word]] = []
     for word in words:
-        gap = word.start_ms - lines[-1][-1].end_ms if lines else 0
-        if not lines or gap > LINE_GAP_MS or length + len(word.text) > MAX_LINE_LENGTH:
-            lines.append([])
-            length = 0
-        lines[-1].append(word)
-        length += len(word.text)
+        if not parts or word.start_ms - parts[-1][-1].end_ms > LINE_GAP_MS:
+            parts.append([])
+        parts[-1].append(word)
+    lines: list[list[Word]] = []
+    for part in parts:
+        total = sum(len(word.text) for word in part)
+        target = total / math.ceil(total / MAX_LINE_LENGTH)
+        position = 0
+        current = -1
+        for word in part:
+            # The middle of a word decides which line it belongs to.
+            line = int((position + len(word.text) / 2) / target)
+            if line != current:
+                lines.append([])
+                current = line
+            lines[-1].append(word)
+            position += len(word.text)
     return lines
 
 

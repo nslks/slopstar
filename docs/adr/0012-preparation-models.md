@@ -28,6 +28,8 @@ A YouTube video offers neither separate vocals nor reliable lyrics with word tim
 
 On one approved song of 305 seconds, sung in English, separation took about 170 seconds and 2.0 GiB. The `small` Whisper model took 150 seconds, found 439 words and left out sung passages. `large-v3-turbo` took 127 seconds and found 588 words with higher confidence. It holds about 1 GiB, briefly 1.7 GiB while loading, because the worker image returns freed memory at once.
 
+In the finished application the same song took 7 minutes from the request to the ready entry, and the worker peaked at 2.7 GiB including file caches. A song played at 60 frames per second in Chromium while a separation was running.
+
 Aligning phonemes with MMS would give real syllable times. In the [synthetic probe](../../experiments/model-probe/README.md) it needed 2.6 GiB and placed two of ten words about 300 ms early on separated vocals, so it is left out for now. Consequences: syllables inside long words are estimates, and a held last syllable gets too little time.
 
 Backing vocals, duets, rap and strong effects can produce wrong text and notes. Users cannot correct them, since [the specification](../product-spec.md) excludes an editor.

@@ -52,10 +52,9 @@ def test_drops_text_where_nobody_sings() -> None:
 def test_breaks_lines_at_pauses_and_length() -> None:
     pause = [Word(" a", 0, 200), Word(" b", 2000, 2200)]
     assert len(make_lines([pause], track((2200, 60)), "en", 2200)) == 2
-    long = [Word(" word", i * 100, (i + 1) * 100) for i in range(20)]
-    lines = make_lines([long], track((2000, 60)), "en", 2000)
-    assert all(len("".join(s.text for s in line.syllables)) <= 42 for line in lines)
-    assert sum(len(line.syllables) for line in lines) == 20
+    long = [Word(" word", i * 100, (i + 1) * 100) for i in range(9)]
+    lines = make_lines([long], track((900, 60)), "en", 900)
+    assert [len(line.syllables) for line in lines] == [4, 5]
 
 
 @pytest.mark.parametrize(
