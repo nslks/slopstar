@@ -1,0 +1,8 @@
+*.md
+.github/
+data/
+dist/
+experiments/
+packages/shared/openapi.json
+packages/shared/src/api.ts
+pnpm-lock.yaml

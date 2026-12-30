@@ -1,0 +1,23 @@
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: make check
+      - name: Start the built application
+        run: |
+          docker compose up --wait
+          curl --fail --silent --show-error --retry 5 --retry-all-errors http://127.0.0.1:4040/api/health
+      - name: Show service logs
+        if: failure()
+        run: docker compose logs

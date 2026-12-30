@@ -6,3 +6,9 @@
 *.key
 
 /data/
+
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.egg-info/

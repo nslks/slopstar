@@ -1,22 +1,46 @@
 # Development
 
-Start with the [first epic](https://github.com/nslks/slopstar/issues/1). Read the child issue and its blockers before starting. The architecture baseline is accepted. The development container remains to be built. There is no application build or automated test command yet.
+Start with the [first epic](https://github.com/nslks/slopstar/issues/1). Read the child issue and its blockers before starting. The architecture baseline is accepted. All tooling runs in Docker. Nothing needs to be installed on the host except Docker with Compose 2.24 or newer. Make is optional.
 
 For documentation changes, check local Markdown links, verify references against accepted ADRs and run `git diff --check` before staging or `git diff --cached --check` after staging. For research, state permissions, fixture provenance, reproduction steps, environment, measurements and limitations. Keep raw media and private details out of Git.
 
-## Planned commands
+## Start, check and stop
 
-These targets are the acceptance contract for [foundation work](https://github.com/nslks/slopstar/issues/19). They are unavailable until implemented. Make delegates to Docker Compose. Document the equivalent Compose commands for hosts without Make. No host package installation is required.
+| Task | Command |
+| --- | --- |
+| Run the built application | `docker compose up --build --wait` |
+| Develop with reload | `make dev` |
+| Check health | `curl http://localhost:4040/api/health` |
+| Stop either setup | `make stop` |
+
+Both setups use <http://localhost:4040>, so run one at a time. The port is bound to 127.0.0.1 only. The health response reports `queue` and `worker`. A stopped worker shows as unavailable at once, a crashed one after at most 45 seconds.
+
+In development, changes in `apps/web/src` and `apps/api/src` reload automatically. Restart the worker after changing its code. Rebuild by running `make dev` again after changing dependencies or files outside the source folders.
+
+## Commands
+
+Without Make, run the Docker commands listed for each target in the [Makefile](../Makefile).
 
 | Command | Purpose |
 | --- | --- |
 | `make dev` | Start the development environment |
+| `make stop` | Stop the application and the development environment |
 | `make build` | Build frontend and runtime images |
-| `make test` | Run automated tests |
+| `make test` | Run automated tests, with a disposable Redis for the Python tests |
 | `make lint` | Check lint rules |
 | `make format` | Apply formatting |
-| `make typecheck` | Check static types and generated API compatibility |
-| `make check` | Run all mandatory PR checks including non-writing format checks |
-| `make clean` | Remove disposable build outputs only. Preserve local data and volumes. |
+| `make typecheck` | Check static types and generated API types |
+| `make types` | Regenerate the OpenAPI document and TypeScript types after an API change |
+| `make check` | Run format check, lint, typecheck, tests and builds |
+| `make clean` | Remove containers and images built here. Preserves `data/`. |
 
-Use pnpm, strict TypeScript, ESLint and Prettier for the web workspace. Use uv, Ruff and mypy for Python. Run all project tooling in containers. Follow the [testing strategy](testing.md).
+`make -j4 check` runs independent checks in parallel.
+
+The web workspace uses pnpm, strict TypeScript, ESLint, Prettier and Vitest. The Python workspace uses uv, Ruff, mypy and pytest. TypeScript stays on 5.9 until typescript-eslint and openapi-typescript support a newer major version. Follow the [testing strategy](testing.md).
+
+To change dependencies, edit the manifest and refresh the lockfile in a container:
+
+```sh
+docker run --rm -v "$PWD:/app" -w /app ghcr.io/astral-sh/uv:0.9.30-python3.13-bookworm-slim uv lock
+docker run --rm -v "$PWD:/app" -w /app node:24-alpine sh -c "npm install -g pnpm@12.31.0 && pnpm install --lockfile-only"
+```

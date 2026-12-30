@@ -1,0 +1,50 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SlopStar",
+    "version": "0.0.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Read Health",
+        "operationId": "readHealth",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Health": {
+        "properties": {
+          "queue": {
+            "type": "boolean",
+            "title": "Queue"
+          },
+          "worker": {
+            "type": "boolean",
+            "title": "Worker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queue",
+          "worker"
+        ],
+        "title": "Health",
+        "description": "Availability of the services behind the application."
+      }
+    }
+  }
+}
