@@ -2,7 +2,7 @@
 
 [Issue 17](https://github.com/nslks/slopstar/issues/17) · 2026-12-30 · Documentation review, no video requests, playback tests or downloads.
 
-**Outcome — blocked for the combined requirements.** The standard player can play an eligible video. A URL alone cannot supply the adjustable backing and original vocal stems, timed lyrics and note targets required for a scored round. Do not mark an entry ready solely because it embeds. Keep [ADR 0002](../../docs/adr/0002-youtube-only.md) in force pending owner review.
+**Outcome — blocked for the combined requirements.** The standard player can play an eligible video. A URL alone cannot supply the adjustable backing and original vocal stems, timed lyrics and note targets required for a scored round. Do not mark an entry ready solely because it embeds. [ADR 0011](../../docs/adr/0011-local-media-retrieval.md) later chose a different media path. This review remains the record for the embedded player and API.
 
 ## Reproduce the availability review
 
