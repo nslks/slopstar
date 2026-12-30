@@ -1,0 +1,14 @@
+{
+  "name": "slopstar-pitch-study",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.24.0",
+  "dependencies": {
+    "pitchy": "4.1.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "fft.js": "4.0.4"
+    }
+  }
+}
