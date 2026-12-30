@@ -29,8 +29,12 @@ known-first-party = ["slopstar_api", "slopstar_worker"]
 
 [tool.mypy]
 strict = true
-untyped_calls_exclude = ["rq"]
 files = ["apps/api", "apps/worker"]
+
+[[tool.mypy.overrides]]
+# RQ leaves its worker lifecycle methods unannotated.
+module = ["slopstar_worker.*", "test_worker"]
+disallow_untyped_calls = false
 
 [tool.pytest.ini_options]
 testpaths = ["apps/api/tests", "apps/worker/tests"]

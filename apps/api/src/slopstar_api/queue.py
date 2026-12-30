@@ -6,9 +6,12 @@ from redis import Redis
 from redis.backoff import NoBackoff
 from redis.exceptions import RedisError
 from redis.retry import Retry
-from rq import Worker
 
 QUEUE_NAME = "preparation"
+
+# The worker keeps this key alive. RQ's own registry lists killed workers and forgets
+# running ones when Redis restarts, so it cannot answer whether a worker is available.
+WORKER_PRESENCE_KEY = "slopstar:worker"
 
 
 def queue_url() -> str:
@@ -31,7 +34,7 @@ def connect_for_requests(url: str | None = None) -> Redis:
 
 
 class QueueProbe:
-    """Reports whether the queue answers and a worker is registered."""
+    """Reports whether the queue answers and a worker is running."""
 
     def __init__(self, connection: Redis) -> None:
         self._connection = connection
@@ -44,6 +47,6 @@ class QueueProbe:
 
     def worker_available(self) -> bool:
         try:
-            return Worker.count(connection=self._connection) > 0
+            return bool(self._connection.exists(WORKER_PRESENCE_KEY))
         except RedisError:
             return False

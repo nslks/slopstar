@@ -12,7 +12,9 @@ One laptop hosts three Docker Compose services. Only the application exposes a l
 
 The worker and API run separately within one codebase. They use the same domain rules, persistence contracts and schema version. The worker can be unavailable while a prepared song plays, provided its source remains available. No VPS, remote worker credentials, phone pairing or paid processing service is required by this design.
 
-## Planned repository layout
+## Repository layout
+
+The engine packages follow with their first feature.
 
 | Path | Responsibility |
 | --- | --- |

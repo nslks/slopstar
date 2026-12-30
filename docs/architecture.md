@@ -1,6 +1,6 @@
 # Architecture
 
-The [overview](architecture/overview.md) describes the accepted design. The stack is selected. Implementation and measurements are pending.
+The [overview](architecture/overview.md) describes the accepted design. The stack is selected and the three services start. Features and measurements are pending.
 
 | Topic | Guidance |
 | --- | --- |

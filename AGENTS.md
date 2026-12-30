@@ -10,4 +10,4 @@ No particular assistant, provider, editor or conversation history is required.
 
 ## Implementation workflow
 
-Read [architecture](docs/architecture.md) and follow [the definition of done](CONTRIBUTING.md#definition-of-done). Satisfy all criteria within scope, include tests and documentation, enforce dependency rules and leave no partial placeholders or new lint or type errors. Require passing CI checks. Use [make check](docs/development.md) after foundation tooling exists. Never report planned checks as passing.
+Read [architecture](docs/architecture.md) and follow [the definition of done](CONTRIBUTING.md#definition-of-done). Satisfy all criteria within scope, include tests and documentation, enforce dependency rules and leave no partial placeholders or new lint or type errors. Require passing CI checks. Run [make check](docs/development.md) before opening a PR. Never report planned checks as passing.
