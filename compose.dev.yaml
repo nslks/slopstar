@@ -1,0 +1,38 @@
+# Development overrides. Source changes in apps/web and apps/api reload automatically.
+name: slopstar-dev
+
+services:
+  app:
+    build: { target: python-tools }
+    command:
+      - uvicorn
+      - --factory
+      - slopstar_api.main:create_configured_app
+      - --host=0.0.0.0
+      - --port=8000
+      - --reload
+      - --reload-dir=/app/apps/api/src
+    ports: !reset []
+    volumes:
+      - ./apps/api/src:/app/apps/api/src:ro
+
+  worker:
+    build: { target: python-tools }
+    command: ["python", "-m", "slopstar_worker.main"]
+    volumes:
+      - ./apps/api/src:/app/apps/api/src:ro
+      - ./apps/worker/src:/app/apps/worker/src:ro
+
+  web:
+    build: { context: ., dockerfile: docker/Dockerfile, target: web-tools }
+    init: true
+    command: ["pnpm", "--filter", "@slopstar/web", "dev"]
+    environment:
+      SLOPSTAR_API_URL: http://app:8000
+    ports:
+      - "127.0.0.1:4040:4040"
+    volumes:
+      - ./apps/web/src:/app/apps/web/src:ro
+      - ./packages/shared/src:/app/packages/shared/src:ro
+    depends_on:
+      app: { condition: service_healthy }

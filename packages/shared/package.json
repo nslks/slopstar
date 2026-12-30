@@ -1,0 +1,17 @@
+{
+  "name": "@slopstar/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./api": "./src/api.ts"
+  },
+  "scripts": {
+    "check:generated": "openapi-typescript openapi.json --output src/api.ts --check",
+    "generate": "openapi-typescript openapi.json --output src/api.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,21 @@
+# Python tests with a disposable Redis. The image is built by make python-tools.
+name: slopstar-test
+
+services:
+  tests:
+    image: slopstar-python-tools
+    pull_policy: never
+    command: ["pytest"]
+    environment:
+      SLOPSTAR_REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis: { condition: service_healthy }
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 2s
+      retries: 10

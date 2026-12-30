@@ -1,0 +1,22 @@
+{
+  "name": "slopstar",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "scripts": {
+    "build": "pnpm --filter @slopstar/web build",
+    "format:check": "prettier --check .",
+    "generate": "pnpm --filter @slopstar/shared generate",
+    "lint": "eslint --max-warnings 0 .",
+    "test": "pnpm --filter @slopstar/web test",
+    "typecheck": "pnpm --filter @slopstar/shared check:generated && pnpm --filter @slopstar/web typecheck"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.79.0"
+  }
+}
