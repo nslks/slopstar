@@ -36,7 +36,7 @@ Open [localhost](http://localhost:8765/) in the desktop browser under test. Stop
 
 The unit tests use a generated 440 Hz sine and four independent synthetic channels, including silence and missing blocks. Expected results include half-scale peak, RMS near 0.354 and independent counters. No external fixtures are required.
 
-The development environment had no reachable Docker socket. Docker tests, container startup, browser behavior and physical runs with one, two or four microphones are unverified. Keep #52 open until the hardware and timing evidence is available.
+Local Docker on arm64 passed both meter tests and the synthetic smoke check on Chromium 141.0.7390.37. Physical runs with one, two or four microphones are unverified. Keep #52 open until the hardware and timing evidence is available.
 
 ## Browser smoke check
 

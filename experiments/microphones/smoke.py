@@ -21,7 +21,7 @@ def verify(url):
             selectors = page.locator("select")
             expect(selectors).to_have_count(4)
             selectors.first.select_option(index=1)
-            expect(selectors.nth(1).locator("option").nth(1)).to_be_disabled()
+            expect(selectors.nth(1).locator("option").nth(1)).to_have_js_property("disabled", True)
             page.locator("#start").click()
             expect(page.locator("output").first).to_contain_text("graph frame")
             expect(page.locator("#timing")).to_contain_text("FPS")
