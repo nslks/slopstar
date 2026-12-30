@@ -8,4 +8,4 @@
 
 ## Persistent layout
 
-Use a single local data root. SQLite holds metadata, preferences, status and provenance in slopstar.db. Place permitted durable artifacts in songs/, disposable data in cache/ and incomplete work in temporary/. A cache loss must not silently erase the catalog. Keep the data root outside version control. Test Alembic migrations against a copy of the previous schema before upgrades.
+Use a single local data root. Compose keeps it in the named volume `slopstar_data`, mounted at `/data`. A volume avoids host permission differences and lets SQLite use write-ahead logging. The application applies missing migrations before it accepts requests and refuses to start on a database from a newer version. SQLite holds metadata, preferences, status and provenance in slopstar.db. Place permitted durable artifacts in songs/, disposable data in cache/ and incomplete work in temporary/. A cache loss must not silently erase the catalog. Keep the data root outside version control. Test Alembic migrations against a copy of the previous schema before upgrades.
