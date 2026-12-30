@@ -8,10 +8,9 @@ The repository is public. Each installation is independent and private by defaul
 
 ## 1. Access and sessions
 
-- Support a self-hosted VPS with a dedicated domain and local Docker operation. Internet access is expected. An operator may explicitly disable access protection for a suitably isolated local installation.
-- Only the instance owner can generate one-time invitations and revoke authorized browsers. Opening a link shows a confirmation page. Activating it once authorizes that browser across visits. Reuse fails. Clearing browser data or switching browsers requires a new invitation. Anyone holding an unused invitation could claim it first.
-- Everyone with full access can change shared settings, manage the library and start a session. No user accounts, shared password or player profiles.
-- One active game session per instance. A second full client sees an in-use notice. No parallel rooms, spectators or remote control. Temporary microphone connections remain possible.
+- Run the browser game, API and song preparation on one computer with Docker Compose. Keep the library and settings local. YouTube requires internet access.
+- Bind the application to loopback only. No VPS, remote worker, accounts, invitations or browser authorization. Anyone using the local UI can manage the library and settings.
+- Allow one active game session. A second local client sees an in-use notice. No parallel rooms, spectators or remote control.
 - A session can span successive independent rounds. Each round is one full song. Names and microphone assignments carry over within a session. Results never accumulate or persist.
 
 ## 2. Library and preparation
@@ -22,7 +21,7 @@ The repository is public. Each installation is independent and private by defaul
 - Prepare songs automatically in the background. Keep the current round playable throughout. Reuse permitted prepared data across sessions. Prefer existing open-source tools where validated. No manual lyrics or note editor.
 - Target original-language lyrics with syllable timing, pitch targets with durations, golden notes, synchronized video and independent control of backing music and vocals. Support any language the recognition pipeline can handle. See section 7 before implementing these targets.
 - Use a TV-friendly tile grid with thumbnail, artist, title, duration and preparation status. Search title and artist together. Sort by newest addition, artist or title. Start a short preview after about two seconds of focus when supported.
-- Anyone with full access may delete an entry after confirmation. Remove associated stored data permanently. Prevent deletion during playback of that song. No trash, favorites, tags or genres.
+- The local player may delete an entry after confirmation. Remove associated stored data permanently. Prevent deletion during playback of that song. No trash, favorites, tags or genres.
 
 ## 3. Round flow
 
@@ -43,10 +42,10 @@ The repository is public. Each installation is independent and private by defaul
 
 ## 5. Microphones and audio
 
-- Support mixed USB and smartphone microphones from the first playable release, up to four total. Detect available devices with permission, allow explicit assignment and prevent duplicate assignment. No manual calibration screen or mandatory calibration ritual.
-- A temporary QR link lets a phone join only the active session as a microphone. The player enters a name and grants microphone access. Show name, color, connection status, input level, mute and disconnect. Request screen wakefulness where supported. No app installation, lyrics, library access or gameplay controls on the phone.
-- Pause automatically on microphone loss. Offer reconnect, remove the player and continue, or abort. Verify phone locking, backgrounding and USB removal. Never record or retain player audio.
-- Let players hear their voices live through the main speakers. Test latency, feedback and fair timing across mixed devices. Phone browsers need a secure context for microphone access. Plain HTTP on a LAN IP is insufficient.
+- Support USB microphones from the first playable release, up to four total. Detect available devices with permission, allow explicit assignment and prevent duplicate assignment. No manual calibration screen or mandatory calibration ritual.
+- Deferred beyond the first release under [ADR 0003](adr/0003-local-prototype.md). A temporary QR link lets a phone join only the active session as a microphone. The player enters a name and grants microphone access. Show name, color, connection status, input level, mute and disconnect. Request screen wakefulness where supported. No app installation, lyrics, library access or gameplay controls on the phone.
+- Pause automatically on microphone loss. Offer reconnect, remove the player and continue, or abort. Verify USB removal and reconnection. Never record or retain player audio.
+- Let players hear their voices live through the main speakers. Test latency, feedback and fair timing across USB devices.
 - Persist volume settings across restarts. Allow music and effects to be disabled independently. Use original electronic menu music and sounds for navigation, confirmation, countdown, golden notes and victory.
 
 | Control | Default |
@@ -61,15 +60,15 @@ The repository is public. Each installation is independent and private by defaul
 ## 6. Decisions still needed before the relevant implementation
 
 - Define pitch tolerances, duration weighting, golden note selection, hit-rate denominator, ties and ranking across difficulties. Ensure the same performance can be evaluated reproducibly.
-- Specify owner setup and recovery, lost sessions and how a host identifies browsers for revocation.
-- Validate four simultaneous inputs, phone monitoring latency and secure local phone pairing. Document tested hardware, browsers and network conditions.
+- Specify how a local session recovers if the controlling tab closes.
+- Validate four simultaneous USB inputs, monitoring delay and scoring accuracy under local processing load. Document hardware and browsers tested.
 - Decide Q79 after the feasibility review. Permanent playback after source removal is desired but unconfirmed. Do not silently substitute a different video or discard a library entry.
 
 ## 7. First epic and feasibility gate
 
 The only accepted song source is YouTube. The standard embedded player does not expose separate vocal and backing controls. YouTube restricts media storage, audio separation and overlays. Private hosting does not itself grant permission. A URL alone does not establish a right to retain a playable copy.
 
-The first epic must document the permitted media path and test automatic lyrics, pitch, timing, mixing, synchronization, source removal, recognition quality, VPS resource use and concurrent playback. Use authorized test material. Report each target as demonstrated, blocked or unresolved with evidence and reproducible test conditions. If the combined requirements cannot be met, return the product decision to the owner before building dependent features. Local file import is outside scope.
+The first epic must document the permitted media path and test automatic lyrics, pitch, timing, mixing, synchronization, source removal, recognition quality, laptop resource use and concurrent playback. Use authorized test material. Report each target as demonstrated, blocked or unresolved with evidence and reproducible test conditions. If the combined requirements cannot be met, return the product decision to the owner before building dependent features. Local file import is outside scope.
 
 References include the [YouTube developer policies](https://developers.google.com/youtube/terms/developer-policies), [player requirements](https://developers.google.com/youtube/terms/required-minimum-functionality), [player API](https://developers.google.com/youtube/iframe_api_reference) and [browser microphone requirements](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
 

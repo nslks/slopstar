@@ -1,6 +1,8 @@
 # SlopStar
 
-A self-hosted browser karaoke game for private gatherings. Choose a song in a Y2K jukebox, connect up to four phones or USB microphones and sing the same melody on one shared screen.
+A local browser karaoke game for private gatherings. Choose a song in a Y2K jukebox, connect up to four USB microphones and sing the same melody on one shared screen.
+
+Run the game and song preparation on one computer with Docker. The first release targets localhost without accounts. [Phone microphones are deferred](docs/adr/0003-local-prototype.md).
 
 **Planning stage.** There is no playable build or published image yet. The [first investigation](https://github.com/nslks/slopstar/issues/1) must establish which YouTube-only features are permitted and technically possible. A video URL does not grant permission to store or remix media.
 

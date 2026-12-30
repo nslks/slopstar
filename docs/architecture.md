@@ -1,13 +1,13 @@
 # Architecture review
 
-[ADR 0001](adr/0001-single-session.md) sets the session boundary. The owner has approved the product baseline. The implementation stack is undecided.
+[ADR 0003](adr/0003-local-prototype.md) keeps the game on one computer. Organize web, API and worker in one monorepo. The browser handles live gameplay and USB audio. The API manages the library, settings and single session. A local worker prepares songs in the background. Prefer self-hosted open-source tools without paid services. Frameworks, storage and packaging remain open.
 
 | Decision | Evidence needed |
 | --- | --- |
 | Media boundary | [Allowed YouTube operations](https://github.com/nslks/slopstar/issues/17), source loss and availability of authorized reference data |
-| Work placement | Compare browser, host and worker costs using concurrent preparation and playback measurements |
-| Audio path | Measure phone and USB latency, jitter, feedback and synchronization on a shared timeline |
-| Session authority | Simultaneous acquisition, abandoned session recovery, guest expiry and owner recovery |
+| Work placement | Measure local worker contention using concurrent preparation and playback measurements |
+| Audio path | Measure USB latency, jitter, feedback and synchronization on a shared timeline |
+| Session authority | Competing tabs and abandoned local sessions |
 | Storage | Separate durable library data and settings from transient audio and results |
 | Rendering | Compare TV readability, video player constraints and frame stability at four lanes |
 
