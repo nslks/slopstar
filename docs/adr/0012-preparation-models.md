@@ -20,7 +20,7 @@ A YouTube video offers neither separate vocals nor reliable lyrics with word tim
 - Each model runs in its own process at low priority, one after another. Its memory is free before the next one starts.
 - The worker downloads the weights on first use into the data volume. Nothing else leaves the computer.
 - Pyphen splits words into syllables. Longer parts get proportionally more of the word's time.
-- A note is a stable semitone of at least 100 ms within a syllable. Shorter wobbles join their neighbor. A syllable that only glides gets one note at its median pitch. Notes more than an octave off their surroundings move by octaves.
+- A note is a stable semitone of at least 100 ms within a syllable. Shorter wobbles join their neighbor. A syllable that only glides gets one note for its longest part without silence, at the median pitch. Notes more than an octave off their surroundings move by octaves.
 - Text over parts without singing is dropped.
 - The longest note of each 30 seconds is golden if it lasts at least 400 ms. [ADR 0013](0013-scoring.md) covers their value.
 

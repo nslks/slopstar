@@ -15,6 +15,9 @@ export interface Snapshot {
   inputs: Readonly<Record<string, InputState>>;
 }
 
+/** Times are seconds of the audio clock, corrected by the delay that the input reports. */
+export type Hear = (deviceId: string, reading: Reading, now: number) => void;
+
 interface Input {
   state: InputState;
   level: number;
@@ -28,6 +31,12 @@ function stopTracks(stream: MediaStream) {
   for (const track of stream.getTracks()) track.stop();
 }
 
+/** Seconds between sound and samples. Not every browser reports them. */
+function delayOf(stream: MediaStream): number {
+  const settings = stream.getAudioTracks()[0]?.getSettings() as { latency?: number } | undefined;
+  return settings?.latency ?? 0;
+}
+
 /** Owns every microphone of the page. Nothing is recorded or played back. */
 export class Microphones {
   #snapshot: Snapshot = { access: "unknown", devices: [], inputs: {} };
@@ -35,8 +44,15 @@ export class Microphones {
   readonly #listeners = new Set<() => void>();
   #context: Promise<AudioContext> | null = null;
 
-  /** Receives the readings of all inputs with times of the audio clock in seconds. */
-  onReading: (deviceId: string, reading: Reading, now: number) => void = () => undefined;
+  #hear: Hear = () => undefined;
+
+  /** Pass on the readings of all inputs until the returned function is called. */
+  listen(hear: Hear): () => void {
+    this.#hear = hear;
+    return () => {
+      this.#hear = () => undefined;
+    };
+  }
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
@@ -124,6 +140,7 @@ export class Microphones {
         input.stop();
         return;
       }
+      const delay = delayOf(stream);
       const source = context.createMediaStreamSource(stream);
       const node = new AudioWorkletNode(context, "pitch", {
         channelCount: 1,
@@ -137,7 +154,8 @@ export class Microphones {
       };
       node.port.onmessage = ({ data }: MessageEvent<Reading>) => {
         input.level = data.level;
-        this.onReading(id, data, context.currentTime);
+        const [start, end] = [data.start - delay, data.end - delay];
+        this.#hear(id, { ...data, start, end }, context.currentTime);
       };
       node.onprocessorerror = lose;
       for (const track of stream.getAudioTracks()) {

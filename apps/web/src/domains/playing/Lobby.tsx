@@ -11,7 +11,11 @@ import {
   type Singer,
 } from "./domain/singers";
 
-const DIFFICULTIES: Record<Difficulty, string> = { easy: "Easy", normal: "Normal", hard: "Hard" };
+export const DIFFICULTIES: Record<Difficulty, string> = {
+  easy: "Easy",
+  normal: "Normal",
+  hard: "Hard",
+};
 
 const ACCESS: Record<Snapshot["access"], string | null> = {
   unknown: "SlopStar needs your permission to use microphones.",

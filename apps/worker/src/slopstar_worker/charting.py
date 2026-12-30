@@ -167,6 +167,17 @@ def _stable_runs(frames: NDArray[np.float64], shortest: int) -> list[tuple[int, 
     return [(start, end, pitch) for start, end, pitch in runs if end - start >= shortest]
 
 
+def _glide(frames: NDArray[np.float64], shortest: int) -> list[tuple[int, int, int]]:
+    """Return the longest part without silence, with its median as the pitch."""
+    voiced = np.flatnonzero(~np.isnan(frames))
+    parts = np.split(voiced, np.flatnonzero(np.diff(voiced) > 1) + 1)
+    longest = max(parts, key=len)
+    if len(longest) < shortest:
+        return []
+    middle = round(float(np.median(frames[longest])))
+    return [(int(longest[0]), int(longest[-1]) + 1, middle)]
+
+
 def _smooth(frames: NDArray[np.float64]) -> NDArray[np.float64]:
     """Remove single-frame jumps, such as octave errors, without filling silence."""
     result = frames.copy()
@@ -201,11 +212,8 @@ def make_notes(lines: Sequence[Line], track: PitchTrack) -> list[Note]:
         for syllable in line.syllables:
             first, frames = track.between(syllable.start_ms, syllable.end_ms)
             runs = _stable_runs(_smooth(frames), shortest)
-            voiced = np.flatnonzero(~np.isnan(frames))
-            if not runs and len(voiced) * track.frame_ms >= MIN_GLIDE_MS:
-                # A glide has no stable semitone, so its middle stands for the syllable.
-                middle = round(float(np.median(frames[voiced])))
-                runs = [(int(voiced[0]), int(voiced[-1]) + 1, middle)]
+            if not runs:
+                runs = _glide(frames, max(1, round(MIN_GLIDE_MS / track.frame_ms)))
             for start, end, pitch in runs:
                 start_ms = max(syllable.start_ms, round((first + start) * track.frame_ms))
                 end_ms = min(syllable.end_ms, round((first + end) * track.frame_ms))
