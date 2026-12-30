@@ -12,6 +12,7 @@ from slopstar_api.library import EntryStatus, LibraryEntry, PreparationTracker, 
 from slopstar_api.library.storage import SqlLibraryRepository
 from slopstar_api.processing.rq_queue import RqPreparationQueue
 from slopstar_api.queue import WORKER_PRESENCE_KEY, QueueProbe, connect, connect_for_requests
+from slopstar_worker import jobs
 from slopstar_worker.jobs import build_service
 from slopstar_worker.main import PRESENCE_TTL, PreparationWorker, create_worker
 
@@ -36,6 +37,8 @@ def redis() -> Iterator[Redis]:
 @pytest.fixture
 def library(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SqlLibraryRepository:
     monkeypatch.setenv("SLOPSTAR_DATA_DIR", str(tmp_path))
+    # The forked job inherits this, so it never tries to retrieve a video.
+    monkeypatch.setattr(jobs, "build_stages", lambda: [jobs.SeparateStage()])
     engine = open_database(tmp_path)
     upgrade(engine)
     repository = SqlLibraryRepository(engine)

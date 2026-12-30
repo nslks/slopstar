@@ -2,7 +2,7 @@
 name = "slopstar-worker"
 version = "0.0.0"
 requires-python = "==3.13.*"
-dependencies = ["slopstar-api"]
+dependencies = ["slopstar-api", "yt-dlp[default]==2026.12.12"]
 
 [build-system]
 requires = ["hatchling"]

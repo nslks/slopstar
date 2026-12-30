@@ -38,6 +38,11 @@ files = ["apps/api", "apps/worker"]
 module = ["slopstar_worker.*", "test_worker"]
 disallow_untyped_calls = false
 
+[[tool.mypy.overrides]]
+module = "yt_dlp.*"
+ignore_missing_imports = true
+follow_imports = "skip"
+
 [tool.pytest.ini_options]
 testpaths = ["apps/api/tests", "apps/worker/tests"]
 addopts = ["--import-mode=importlib", "--strict-markers", "-p", "no:cacheprovider"]
@@ -73,6 +78,7 @@ forbidden_modules = [
     "slopstar_api.queue",
     "sqlalchemy",
     "starlette",
+    "slopstar_api.processing.workspaces",
     "uvicorn",
 ]
 
@@ -88,6 +94,7 @@ protected_modules = [
     "slopstar_api.*.storage",
     "slopstar_api.library.oembed",
     "slopstar_api.processing.rq_queue",
+    "slopstar_api.processing.workspaces",
 ]
 allowed_importers = ["slopstar_api.main", "slopstar_worker.main", "slopstar_worker.jobs"]
 

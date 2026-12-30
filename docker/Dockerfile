@@ -19,26 +19,38 @@ COPY apps/api/pyproject.toml apps/api/
 COPY apps/worker/pyproject.toml apps/worker/
 
 FROM python-base AS python-tools
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 RUN uv sync --frozen --no-install-workspace
 COPY . .
 RUN uv sync --frozen
 
-FROM python-base AS runtime-build
-RUN uv sync --frozen --no-dev --no-install-workspace
+FROM python-base AS app-build
+RUN uv sync --frozen --no-dev --no-install-workspace --package slopstar-api
+COPY apps/api apps/api
+RUN uv sync --frozen --no-dev --no-editable --package slopstar-api
+
+FROM python-base AS worker-build
+RUN uv sync --frozen --no-dev --no-install-workspace --package slopstar-worker
 COPY apps/api apps/api
 COPY apps/worker apps/worker
-RUN uv sync --frozen --no-dev --no-editable
+RUN uv sync --frozen --no-dev --no-editable --package slopstar-worker
 
 FROM python:3.13-slim-bookworm AS runtime
 ENV PATH=/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN useradd --uid 10001 --no-create-home slopstar && install -d -o slopstar -g slopstar /data
-COPY --from=runtime-build /venv /venv
-USER slopstar
 
 FROM runtime AS worker
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+# yt-dlp runs YouTube's player scripts in this sandboxed JavaScript runtime.
+COPY --from=denoland/deno:bin@sha256:dcadea25f8b10026c9242f00d966e51563ef3adaee5d25cc9d2ae416835980c6 /deno /usr/local/bin/deno
+COPY --from=worker-build /venv /venv
+ENV HOME=/tmp
+USER slopstar
 CMD ["python", "-m", "slopstar_worker.main"]
 
 FROM runtime AS app
 ENV SLOPSTAR_WEB_DIR=/srv/web
+COPY --from=app-build /venv /venv
 COPY --from=web-build /app/apps/web/dist /srv/web
+USER slopstar
 CMD ["uvicorn", "--factory", "slopstar_api.main:create_configured_app", "--host", "0.0.0.0", "--port", "8000"]

@@ -7,8 +7,10 @@ from slopstar_api.processing._service import (
     PreparationService,
     ReportProgress,
     Stage,
+    StageContext,
     SupersededError,
     TransientPreparationError,
+    Workspaces,
 )
 
 __all__ = [
@@ -18,6 +20,8 @@ __all__ = [
     "PreparationService",
     "ReportProgress",
     "Stage",
+    "StageContext",
     "SupersededError",
     "TransientPreparationError",
+    "Workspaces",
 ]
