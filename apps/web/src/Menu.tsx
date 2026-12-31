@@ -16,6 +16,7 @@ export function Menu({ onChoose }: { onChoose: (screen: Screen) => void }) {
   }, []);
   return (
     <nav className="menu" aria-label="Main menu">
+      <span className="disc" aria-hidden="true" />
       {ITEMS.map(({ screen, label, hint }, index) => (
         <button
           key={screen}
