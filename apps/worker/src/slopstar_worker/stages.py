@@ -4,7 +4,7 @@ import json
 import logging
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -51,16 +51,25 @@ def run_watched(context: StageContext, command: Sequence[str]) -> int:
 
 
 class ModelStage:
-    """Run one model unless an earlier attempt already completed it."""
+    """Run one model unless an earlier attempt completed it with the same models.
 
-    def __init__(self, name: str) -> None:
+    The marker of a completed model names its version and those of the models before it. An
+    update between two attempts therefore repeats this model and all that build on it.
+    """
+
+    def __init__(
+        self, name: str, versions: Mapping[str, Mapping[str, str]] = models.VERSIONS
+    ) -> None:
         self.name = name
+        used = {stage: versions[stage] for stage in (*models.INPUTS[name], name)}
+        self._fingerprint = json.dumps(used, sort_keys=True)
         self._command = [sys.executable, "-m", "slopstar_worker.models", name]
 
     def run(self, context: StageContext) -> None:
         done = context.workspace / f"{self.name}.done"
-        if done.exists():
+        if done.exists() and done.read_text() == self._fingerprint:
             return
+        done.unlink(missing_ok=True)
         code = run_watched(context, [*self._command, str(context.workspace)])
         if code == models.DOWNLOAD_FAILED:
             raise TransientPreparationError(FailureReason.MODEL_UNAVAILABLE)
@@ -69,7 +78,7 @@ class ModelStage:
             raise TransientPreparationError(FailureReason.OUT_OF_MEMORY)
         if code != 0:
             raise RuntimeError(f"Stage {self.name} exited with {code}")
-        done.touch()
+        done.write_text(self._fingerprint)
 
 
 def _duration_ms(path: Path) -> int:

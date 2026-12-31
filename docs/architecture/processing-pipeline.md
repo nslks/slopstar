@@ -17,7 +17,9 @@ Keep MediaSource, VocalSeparator, LyricsProvider, LyricsAligner and PitchExtract
 
 Retrieval uses yt-dlp with ffmpeg and Deno in the worker image. It selects H.264 up to 1080p with AAC sound, or a direct MP4 file, because every target browser plays them. Each job works in its own folder below `temporary/`. Automatic retries reuse completed files. The folder disappears with the job.
 
-[ADR 0012](../adr/0012-preparation-models.md) defines the models. Each runs in its own process through `slopstar_worker.models`, so a crash or a lack of memory ends one stage and not the worker. Completed stages leave a marker, and automatic retries skip them.
+[ADR 0012](../adr/0012-preparation-models.md) defines the models. Each runs in its own process through `slopstar_worker.models`, so a crash or a lack of memory ends one stage and not the worker. Completed stages leave a marker with the versions of their model and of the models before it. Automatic retries skip a stage only if these versions are unchanged. After an update, a waiting retry repeats the changed model and those that read its output. Finished songs stay as they are.
+
+Preparation starts only with 6 GB of free space, which covers the longest video, its uncompressed sound and the models.
 
 A finished song moves into `songs/<video ID>/` in one step. Reconciliation removes folders whose entry no longer exists.
 

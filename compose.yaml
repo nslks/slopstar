@@ -10,7 +10,7 @@ services:
     volumes:
       - data:/data
     ports:
-      - "127.0.0.1:4040:8000"
+      - "127.0.0.1:${SLOPSTAR_PORT:-4040}:8000"
     depends_on:
       redis: { condition: service_healthy }
     healthcheck:

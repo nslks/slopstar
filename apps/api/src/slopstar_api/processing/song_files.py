@@ -1,11 +1,16 @@
 """Store published songs as folders with a document and its media."""
 
+import logging
 import re
 import shutil
 from collections.abc import Iterable
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from slopstar_api.processing.song import SongDocument
+
+logger = logging.getLogger(__name__)
 
 DOCUMENT = "song.json"
 # A still of the video. Not part of the document, because no game needs it.
@@ -34,8 +39,15 @@ class SongFiles:
         shutil.rmtree(old, ignore_errors=True)
 
     def read(self, video_id: str) -> SongDocument | None:
+        """Return the document, or None if it is missing, damaged or from a newer version."""
         path = self._folder(video_id) / DOCUMENT
-        return SongDocument.model_validate_json(path.read_bytes()) if path.is_file() else None
+        try:
+            return SongDocument.model_validate_json(path.read_bytes())
+        except FileNotFoundError:
+            return None
+        except ValidationError:
+            logger.warning("Ignored the damaged document of %s", video_id)
+            return None
 
     def media(self, video_id: str, name: str) -> Path | None:
         """Return the cover or a file that the document names."""

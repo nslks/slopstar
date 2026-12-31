@@ -59,3 +59,13 @@ def test_refuses_an_incomplete_song(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         SongFiles(tmp_path).publish(SONG, prepared)
     assert SongFiles(tmp_path).read(SONG.video_id) is None
+
+
+@pytest.mark.parametrize("damage", ["", "{", '{"schemaVersion": 2}'])
+def test_a_damaged_song_counts_as_missing(tmp_path: Path, damage: str) -> None:
+    songs = SongFiles(tmp_path)
+    publish(songs, tmp_path / "prepared", "0123456789")
+    (tmp_path / "songs" / SONG.video_id / "song.json").write_text(damage)
+    assert songs.read(SONG.video_id) is None
+    assert songs.media(SONG.video_id, "video.mp4") is None
+    assert songs.duration_ms(SONG.video_id) is None

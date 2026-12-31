@@ -126,6 +126,27 @@ def test_runs_a_completed_model_only_once(tmp_path: Path) -> None:
     stage_running("raise SystemExit(1)").run(context(tmp_path))
 
 
+def test_a_changed_model_repeats_itself_and_its_followers_only(tmp_path: Path) -> None:
+    runs = tmp_path / "runs"
+    stamp = {"name": "model", "version": "1"}
+    old = {"separate": stamp, "transcribe": stamp, "pitch": stamp}
+
+    def prepare(versions: dict[str, dict[str, str]]) -> list[str]:
+        runs.write_text("")
+        for name in old:
+            stage = ModelStage(name, versions)
+            code = f"open({str(runs)!r}, 'a').write({name!r} + ' ')"
+            stage._command = [sys.executable, "-c", code]
+            stage.run(context(tmp_path))
+        return runs.read_text().split()
+
+    new = {"name": "model", "version": "2"}
+    assert prepare(old) == ["separate", "transcribe", "pitch"]
+    assert prepare(old) == []
+    assert prepare({**old, "transcribe": new}) == ["transcribe"]
+    assert prepare({**old, "separate": new}) == ["separate", "transcribe", "pitch"]
+
+
 def test_stops_the_model_when_the_entry_is_removed(tmp_path: Path) -> None:
     marker = tmp_path / "finished"
     code = f"import time; time.sleep(3); open({str(marker)!r}, 'w')"

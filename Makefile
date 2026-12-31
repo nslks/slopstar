@@ -37,7 +37,10 @@ e2e-images: web-tools python-tools
 
 e2e-%: e2e-images
 	@mkdir -p test-results/$*
-	$(E2E) run --rm browser; status=$$?; $(E2E) down --volumes; exit $$status
+	$(E2E) run --rm browser && \
+		! $(E2E) run --rm --no-deps seed grep --recursive --text --quiet "Secret Singer" /data && \
+		! $(E2E) logs app | grep "Secret Singer"; \
+		status=$$?; $(E2E) down --volumes; exit $$status
 
 lint: web-tools python-tools
 	$(WEB) pnpm lint

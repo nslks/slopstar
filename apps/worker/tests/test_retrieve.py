@@ -74,7 +74,7 @@ class Reports:
 
 def retrieve(url: str, workspace: Path, reports: Reports | None = None) -> None:
     context = StageContext(VIDEO, workspace, reports or Reports())
-    RetrieveStage(YtDlpMediaSource(lambda _: url)).run(context)
+    RetrieveStage(YtDlpMediaSource(lambda _: url), required_bytes=0).run(context)
 
 
 @pytest.mark.parametrize("name", ["song.mp4", "split.mpd"])
@@ -138,3 +138,14 @@ def test_rejects_unsuitable_videos(info: dict[str, object], reason: str) -> None
 
 def test_uses_the_youtube_page_without_credentials() -> None:
     assert ytdlp._youtube_page(VIDEO) == f"https://www.youtube.com/watch?v={VIDEO}"
+
+
+def test_a_full_disk_stops_before_the_download(tmp_path: Path) -> None:
+    class Unused:
+        def fetch(self, context: StageContext, target: Path) -> None:
+            raise AssertionError
+
+    stage = RetrieveStage(Unused(), required_bytes=2**63)
+    with pytest.raises(PreparationError) as caught:
+        stage.run(StageContext(VIDEO, tmp_path, lambda progress=None: None))
+    assert caught.value.reason == "storage_full"

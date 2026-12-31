@@ -33,6 +33,7 @@ class FailureReason(StrEnum):
     OUT_OF_MEMORY = "out_of_memory"
     SOURCE_TOO_LONG = "source_too_long"
     SOURCE_UNAVAILABLE = "source_unavailable"
+    STORAGE_FULL = "storage_full"
 
 
 class PreparationError(Exception):
