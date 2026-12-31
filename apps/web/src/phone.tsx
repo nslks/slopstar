@@ -2,6 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { PhonePage } from "./domains/phones";
+import "@fontsource/michroma";
+import "@fontsource/vt323";
 import "./index.css";
 import "./phone.css";
 

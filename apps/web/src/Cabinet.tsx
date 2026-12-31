@@ -29,7 +29,16 @@ export function Cabinet({ title, onBack, children }: Props) {
         <p className="logo">
           Slop<span>Star</span>
         </p>
-        {title ? <h1>{title}</h1> : <h1 className="hidden">SlopStar</h1>}
+        {title ? (
+          <h1 className="lcd">{title}</h1>
+        ) : (
+          <>
+            <h1 className="hidden">SlopStar</h1>
+            <p className="lcd" aria-hidden="true">
+              Pick a track. Grab a mic. Be a star.
+            </p>
+          </>
+        )}
         {onBack && (
           <button
             type="button"
@@ -41,7 +50,7 @@ export function Cabinet({ title, onBack, children }: Props) {
           </button>
         )}
       </header>
-      {children}
+      <div className="screen">{children}</div>
     </main>
   );
 }
