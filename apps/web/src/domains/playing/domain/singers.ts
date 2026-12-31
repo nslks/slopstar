@@ -38,6 +38,26 @@ export function removeSinger(singers: readonly Singer[], slot: Slot): Singer[] {
   return singers.filter((singer) => singer.slot !== slot);
 }
 
+/**
+ * Give a phone a place in the lobby, or its old place back after a new start of its page.
+ * Returns null if nothing changes, because it sits already or has to wait.
+ */
+export function seatPhone(
+  singers: readonly Singer[],
+  phone: { id: string; name: string },
+  { inLobby, isLost }: { inLobby: boolean; isLost: (deviceId: string) => boolean },
+): Singer[] | null {
+  if (singers.some(({ deviceId }) => deviceId === phone.id)) return null;
+  const returning = singers.find(
+    ({ deviceId, name }) => deviceId !== null && isLost(deviceId) && name === phone.name,
+  );
+  if (returning) return changeSinger(singers, returning.slot, { deviceId: phone.id });
+  if (!inLobby) return null;
+  const everyone = singers.some(({ deviceId }) => deviceId === null) ? singers : addSinger(singers);
+  const free = everyone.find(({ deviceId }) => deviceId === null);
+  return free ? changeSinger(everyone, free.slot, { deviceId: phone.id, name: phone.name }) : null;
+}
+
 /** Each input belongs to one singer only. */
 export function isTaken(singers: readonly Singer[], slot: Slot, deviceId: string): boolean {
   return singers.some((singer) => singer.slot !== slot && singer.deviceId === deviceId);

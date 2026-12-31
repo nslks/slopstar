@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react
 
 import { AddSong, type Entry, Library, SongGrid, useLibrary } from "./domains/library";
 import { addSinger, Round, type Singer, SongPreview } from "./domains/playing";
+import { InvitePhones, usePhones } from "./domains/phones";
 import { useSession } from "./domains/session";
 import { mixOf, SoundPanel, useSound } from "./domains/settings";
 import { useSounds } from "./domains/sounds";
@@ -28,6 +29,7 @@ export function App() {
   const problem = useHealth();
   useArrowKeys();
 
+  const phones = usePhones();
   const settings = useSound();
   const mix = useMemo(() => mixOf(settings.sound), [settings.sound]);
   const [previewing, setPreviewing] = useState(false);
@@ -74,6 +76,8 @@ export function App() {
         singers={singers}
         mix={mix}
         sound={<SoundPanel {...settings} />}
+        phones={phones}
+        invitePhones={<InvitePhones host={phones.host} />}
         onSingers={setSingers}
         onCue={cue}
         onLeave={leave}

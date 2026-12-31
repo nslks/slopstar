@@ -8,12 +8,13 @@ import {
 import { type ReactNode, useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { Dialog, isDialogOpen } from "../../ui/Dialog";
-import { useMicrophones } from "../microphones";
+import { isRemote, useMicrophones } from "../microphones";
+import type { Phones } from "../phones";
 import type { Mix } from "../settings";
 import type { Cue } from "../sounds";
 import { mediaUrl } from "./api";
 import { Performance, Timeline } from "./domain/performance";
-import { obstacle, removeSinger, type Singer } from "./domain/singers";
+import { obstacle, removeSinger, seatPhone, type Singer } from "./domain/singers";
 import { type Act, Lanes } from "./Lanes";
 import { Lobby } from "./Lobby";
 import { Lyrics } from "./Lyrics";
@@ -34,6 +35,8 @@ interface Props {
   onSingers: (singers: Singer[]) => void;
   mix: Mix;
   sound: ReactNode;
+  phones: Phones;
+  invitePhones: ReactNode;
   onCue: (cue: Cue) => void;
   onLeave: () => void;
   onMenu: () => void;
@@ -46,7 +49,8 @@ function sameView(a: LyricView, b: LyricView): boolean {
 
 /** Run a round from the lobby to the results. */
 export function Stage({ song, singers, mix, sound, onSingers, onCue, ...props }: Props) {
-  const { onLeave, onMenu, onFailure } = props;
+  const { onLeave, onMenu, onFailure, invitePhones } = props;
+  const { host, phones } = props.phones;
   const [phase, send] = useReducer(advance, "lobby");
   const [microphones, snapshot] = useMicrophones();
   const [seconds, setSeconds] = useState(COUNTDOWN);
@@ -68,6 +72,22 @@ export function Stage({ song, singers, mix, sound, onSingers, onCue, ...props }:
   );
   const interrupted = lost.length > 0;
 
+  // Attach phones before their inputs are selected.
+  const streams = useRef(new Map<string, MediaStream>());
+  useEffect(() => {
+    const attached = streams.current;
+    for (const id of [...attached.keys()]) {
+      if (phones.some((phone) => phone.id === id && phone.stream === attached.get(id))) continue;
+      attached.delete(id);
+      microphones.detach(id);
+    }
+    for (const { id, name, stream } of phones) {
+      if (!stream || attached.has(id)) continue;
+      attached.set(id, stream);
+      microphones.attach({ id, label: `${name}’s phone`, stream, delay: () => host.delay(id) });
+    }
+  }, [microphones, host, phones]);
+
   useEffect(() => {
     microphones.select(singers.flatMap(({ deviceId }) => deviceId ?? []));
   }, [microphones, singers]);
@@ -84,9 +104,31 @@ export function Stage({ song, singers, mix, sound, onSingers, onCue, ...props }:
   useEffect(() => {
     playback.current?.setVolume(mix.backing, mix.vocals);
     for (const { slot, deviceId } of singers) {
-      if (deviceId) microphones.setVolume(deviceId, mix.microphones[slot] ?? 0);
+      // Voices from phones arrive too late to be heard next to the real ones.
+      if (!deviceId) continue;
+      microphones.setVolume(deviceId, isRemote(deviceId) ? 0 : (mix.microphones[slot] ?? 0));
     }
   }, [microphones, singers, mix]);
+
+  useEffect(() => {
+    const isLost = (id: string) => snapshot.inputs[id] === "lost";
+    for (const phone of phones) {
+      const seated =
+        phone.stream && seatPhone(singers, phone, { inLobby: phase === "lobby", isLost });
+      if (seated) {
+        const moved = (id: string | null) =>
+          seated.find(({ slot }) => singers.some((s) => s.slot === slot && s.deviceId === id));
+        setActs((current) =>
+          current.map((act) => ({ ...act, singer: moved(act.singer.deviceId) ?? act.singer })),
+        );
+        onSingers(seated);
+        return;
+      }
+      const singer = singers.find(({ deviceId }) => deviceId === phone.id);
+      if (singer) host.assign(phone.id, { kind: "seated", slot: singer.slot, name: singer.name });
+      else host.assign(phone.id, { kind: phase === "lobby" ? "full" : "waiting" });
+    }
+  }, [host, phones, singers, onSingers, phase, snapshot]);
 
   /** Every round starts with fresh scores. */
   function begin(event: "start" | "restart") {
@@ -188,7 +230,8 @@ export function Stage({ song, singers, mix, sound, onSingers, onCue, ...props }:
     };
   }, [phase, missing]);
 
-  function remove({ slot }: Singer) {
+  function remove({ slot, deviceId }: Singer) {
+    if (deviceId && isRemote(deviceId)) host.dismiss(deviceId);
     onSingers(removeSinger(singers, slot));
     setActs(acts.filter(({ singer }) => singer.slot !== slot));
   }
@@ -234,10 +277,11 @@ export function Stage({ song, singers, mix, sound, onSingers, onCue, ...props }:
           <Lobby
             singers={singers}
             onChange={onSingers}
+            onRemove={remove}
             microphones={microphones}
             snapshot={snapshot}
           />
-          {snapshot.access === "granted" && missing && <p>{OBSTACLES[missing]}</p>}
+          {snapshot.devices.length > 0 && missing && <p>{OBSTACLES[missing]}</p>}
         </>
       )}
       {phase === "paused" &&
@@ -316,6 +360,7 @@ export function Stage({ song, singers, mix, sound, onSingers, onCue, ...props }:
             }}
           />
         )}
+        {(phase === "lobby" || phase === "paused") && invitePhones}
         <Send label="Choose another song" event="leave" send={send} />
         {phase === "results" && <Action label="Main menu" onClick={onMenu} />}
       </div>

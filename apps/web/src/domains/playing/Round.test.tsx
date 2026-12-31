@@ -4,6 +4,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { Reading, Snapshot } from "../microphones";
+import type { Phone, PhoneHost } from "../phones";
 import type { Mix } from "../settings";
 import type { Cue } from "../sounds";
 import type { Singer } from "./domain/singers";
@@ -12,6 +13,8 @@ import { Round } from "./Round";
 const microphones = {
   select: vi.fn(),
   setVolume: vi.fn(),
+  attach: vi.fn(),
+  detach: vi.fn(),
   reconnect: vi.fn(),
   requestAccess: vi.fn(() => Promise.resolve()),
   level: () => 0.1,
@@ -21,7 +24,12 @@ type Hear = (deviceId: string, reading: Reading, now: number) => void;
 let hear: Hear | null;
 
 let snapshot: Snapshot;
-vi.mock("../microphones", () => ({ useMicrophones: () => [microphones, snapshot] }));
+const host = { assign: vi.fn(), dismiss: vi.fn(), delay: () => 0.1 };
+let phones: Phone[];
+vi.mock("../microphones", () => ({
+  useMicrophones: () => [microphones, snapshot],
+  isRemote: (id: string) => id.startsWith("remote:"),
+}));
 
 const SINGER: Singer = { slot: 0, name: "Ada", deviceId: "usb", difficulty: "normal" };
 
@@ -54,6 +62,11 @@ const pause = vi.fn<() => void>();
 
 beforeEach(() => {
   hear = null;
+  phones = [];
+  host.assign.mockReset();
+  host.dismiss.mockReset();
+  microphones.attach.mockReset();
+  microphones.detach.mockReset();
   onCue.mockReset();
   mix = { backing: 0.8, vocals: 0.2, microphones: [0.5, 0, 0.1, 0.1], effects: 0, menuMusic: 0 };
   // jsdom knows the element but not its methods.
@@ -108,6 +121,8 @@ async function open(onLeave = vi.fn(), initial = [SINGER]) {
         singers={singers}
         mix={mix}
         sound={<input aria-label="Volume" />}
+        phones={{ host: host as unknown as PhoneHost, phones }}
+        invitePhones={null}
         onSingers={setSingers}
         onCue={onCue}
         onLeave={onLeave}
@@ -408,4 +423,61 @@ it("keeps one timer and one listener over repeated pauses and restarts", async (
     expect(onCue.mock.calls.flat()).toEqual(["countdown", "countdown", "countdown", "go"]);
     expect(listeners).toBe(1);
   }
+});
+
+const stream = {} as MediaStream;
+const PHONE: Phone = { id: "remote:1", name: "Cleo", muted: false, stream };
+
+it("seats phones in free places and keeps their voices off the speakers", async () => {
+  phones = [PHONE, { ...PHONE, id: "remote:2", name: "Dan" }];
+  await open();
+  expect(microphones.attach).toHaveBeenCalledTimes(2);
+  const names = screen.getAllByLabelText<HTMLInputElement>("Name").map(({ value }) => value);
+  expect(names).toEqual(["Ada", "Cleo", "Dan"]);
+  expect(host.assign).toHaveBeenCalledWith("remote:1", { kind: "seated", slot: 1, name: "Cleo" });
+  expect(microphones.setVolume).toHaveBeenCalledWith("usb", 0.5);
+  expect(microphones.setVolume).toHaveBeenCalledWith("remote:1", 0);
+  press("Remove Cleo");
+  expect(host.dismiss).toHaveBeenCalledWith("remote:1");
+});
+
+it("tells a phone when all places are taken", async () => {
+  phones = [PHONE];
+  const all = ([0, 1, 2, 3] as const).map((slot) => ({
+    ...SINGER,
+    slot,
+    deviceId: `usb${String(slot)}`,
+  }));
+  await open(vi.fn(), all);
+  expect(host.assign).toHaveBeenCalledWith("remote:1", { kind: "full" });
+});
+
+it("pauses for a lost phone and gives its place back after a new start of its page", async () => {
+  phones = [PHONE];
+  snapshot = { ...snapshot, inputs: { "remote:1": "open" } };
+  const { backing, update } = await open(vi.fn(), [
+    { ...SINGER, name: "Cleo", deviceId: "remote:1" },
+  ]);
+  press("Start");
+  await wait(3000);
+  sing(backing, 1, 60, "remote:1");
+  phones = [{ ...PHONE, stream: null }];
+  update({ ...snapshot, inputs: { "remote:1": "lost" } });
+  expect(microphones.detach).toHaveBeenCalledWith("remote:1");
+  expect(screen.getByText("Paused")).toBeTruthy();
+  phones = [
+    { ...PHONE, stream: null },
+    { ...PHONE, id: "remote:2" },
+  ];
+  update({ ...snapshot, inputs: { "remote:1": "lost", "remote:2": "open" } });
+  expect(microphones.select).toHaveBeenLastCalledWith(["remote:2"]);
+  press("Resume");
+  await wait(50);
+  expect(points()).toEqual(["10"]);
+  sing(backing, 1, 60, "remote:2");
+  expect(host.assign).toHaveBeenLastCalledWith("remote:2", {
+    kind: "seated",
+    slot: 0,
+    name: "Cleo",
+  });
 });

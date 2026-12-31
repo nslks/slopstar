@@ -35,6 +35,25 @@ services:
       app: { condition: service_healthy } # applies the migrations
       redis: { condition: service_healthy }
 
+  # Optional, for phones as microphones. The only service that the network can reach.
+  # See docs/phones.md.
+  phones:
+    profiles: [phones]
+    build: { context: ., dockerfile: docker/Dockerfile, target: app }
+    init: true
+    command: ["python", "-m", "slopstar_api.phone_server"]
+    environment:
+      SLOPSTAR_CERTIFICATE_DIR: /data/certificate
+      SLOPSTAR_PHONE_HOST: ${SLOPSTAR_PHONE_HOST:-}
+      SLOPSTAR_PHONE_PORT: ${SLOPSTAR_PHONE_PORT:-4443}
+      SLOPSTAR_REDIS_URL: redis://redis:6379/0
+    volumes:
+      - phones:/data
+    ports:
+      - "${SLOPSTAR_PHONE_PORT:-4443}:8443"
+    depends_on:
+      app: { condition: service_healthy }
+
   redis:
     image: redis:8-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no"]
@@ -46,3 +65,4 @@ services:
 
 volumes:
   data:
+  phones:

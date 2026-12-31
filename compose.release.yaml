@@ -7,3 +7,6 @@ services:
   worker:
     image: ghcr.io/nslks/slopstar-worker:${SLOPSTAR_VERSION:?Set the version to run}
     build: !reset null
+  phones:
+    image: ghcr.io/nslks/slopstar-app:${SLOPSTAR_VERSION:?Set the version to run}
+    build: !reset null

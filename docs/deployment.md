@@ -25,6 +25,10 @@ Three services run. `app` serves the page and the API, `worker` prepares songs, 
 | Use another port | `SLOPSTAR_PORT=4041 docker compose up --wait` |
 | Delete everything, including all songs | `docker compose down --volumes` |
 
+## Phones
+
+[Phones as microphones](phones.md) need one more service, which is off by default and reachable from your network.
+
 ## Data
 
 Songs, volumes and models live in the Docker volume `slopstar_data`. They survive stopping, updating and recreating the containers. Results, names and voices are never stored, see [privacy and recovery](privacy.md).
@@ -48,7 +52,7 @@ COMPOSE_PROJECT_NAME=slopstar-second SLOPSTAR_PORT=4041 docker compose up --buil
 
 ## Check that it is local
 
-`docker compose ps` must show `127.0.0.1:4040` as the only published port. Replace the address with the one of your computer in the network. The first command answers, the second one fails:
+`docker compose ps` must show `127.0.0.1:4040` as the only published port, unless you started the service for phones. Replace the address with the one of your computer in the network. The first command answers, the second one fails:
 
 ```sh
 curl http://localhost:4040/api/health
@@ -71,4 +75,4 @@ All other workflows may read the code only. A published version then runs withou
 SLOPSTAR_VERSION=1.0.0 docker compose --file compose.yaml --file compose.release.yaml up --wait
 ```
 
-Public hosting and phone microphones are outside the first release. Builds on main never publish a release or deploy.
+Public hosting is outside the first release. Builds on main never publish a release or deploy.

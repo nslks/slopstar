@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from redis import Redis
 from sqlalchemy import Engine
 
 from slopstar_api.database import open_database, upgrade
@@ -13,6 +14,8 @@ from slopstar_api.library import LibraryService, PreparationJob
 from slopstar_api.library.oembed import OEmbedMetadataSource
 from slopstar_api.library.storage import SqlLibraryRepository
 from slopstar_api.main import Services, create_app
+from slopstar_api.phones import PhoneLink
+from slopstar_api.phones.storage import RedisMailbox
 from slopstar_api.processing.song_files import SongFiles
 from slopstar_api.session import GameSession
 from slopstar_api.settings.storage import SqlSettingsRepository
@@ -64,6 +67,7 @@ def connect_services(tmp_path: Path, engine: Engine) -> Connect:
             songs=songs,
             session=session,
             settings=SqlSettingsRepository(engine),
+            phones=PhoneLink(RedisMailbox(Redis())),
         )
         app = create_app(replace(services, **changes), web_dir)
         return TestClient(app, base_url="http://localhost:4040")

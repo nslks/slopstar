@@ -54,6 +54,12 @@ A failed entry explains itself with a code in `error`:
 
 `GET /api/settings/sound` returns all volumes in percent and two switches. `PUT /api/settings/sound` replaces them and rejects unknown fields and values outside 0 to 100 with 422. Damaged stored values fall back to the defaults. Microphones are numbered places without names.
 
+## Phones
+
+`GET /api/phones` tells whether the optional service runs. `POST /api/phones/invitation` returns a URL, its QR code and the lifetime in seconds, or 503 `phones_unavailable`. `DELETE` ends it. `POST /api/phones/offers/take` returns each offer once, `PUT /api/phones/guests/{id}/answer` replies, `DELETE /api/phones/guests/{id}` removes a phone. Unknown guests get 404 `invalid_guest`. If Redis is down, the answer is 503 `queue_unavailable`.
+
+The separate HTTPS server accepts `POST /guest/join`, `/guest/offer` and `/guest/answer` only. These are not in the generated types. It refuses old invitations and unknown guests with 403, a ninth guest with 409 and large bodies with 413.
+
 ## Access
 
 Every request needs a local host name, otherwise it returns 400 with `invalid_host`. Changes that carry the origin of another website return 403 with `foreign_origin`. No response allows other websites to read, load or embed it.

@@ -208,3 +208,33 @@ it("plays voices with their own volume and mutes one that howls", async () => {
   expect(microphones.snapshot().muted).toEqual([]);
   expect(monitors()).toEqual([0.2, 0.3]);
 });
+
+it("treats a remote input like a device without asking for permission", async () => {
+  const microphones = new Microphones();
+  const heard: number[] = [];
+  microphones.listen((_, { start }) => heard.push(start));
+  const track = new FakeTrack();
+  const stream = {
+    getTracks: () => [track],
+    getAudioTracks: () => [track],
+  } as unknown as MediaStream;
+  const remote = { id: "remote:1", label: "Phone", stream, delay: () => 0.2 };
+  const state = () => microphones.snapshot().inputs["remote:1"];
+  microphones.select(["remote:1"]);
+  await vi.waitFor(() => {
+    expect(state()).toBe("lost");
+  });
+  microphones.attach(remote);
+  await vi.waitFor(() => {
+    expect(state()).toBe("open");
+  });
+  expect(getUserMedia).not.toHaveBeenCalled();
+  expect(microphones.snapshot().devices).toEqual([{ id: "remote:1", label: "Phone" }]);
+  const node = FakeNode.instances.findLast(({ port }) => port.onmessage !== null);
+  node?.port.onmessage?.({ data: { start: 1, end: 1.01, pitch: 60, level: 0.1 } });
+  expect(heard).toEqual([0.8]);
+  microphones.detach("remote:1");
+  expect(state()).toBe("lost");
+  // The phone still needs its stream to connect again.
+  expect(track.stop).not.toHaveBeenCalled();
+});

@@ -1,6 +1,6 @@
 # Local runtime
 
-One laptop hosts three Docker Compose services. Only the application exposes a loopback endpoint. The browser requests microphone permission directly. No microphone device mapping into Docker is required.
+One laptop hosts three Docker Compose services. Only the application exposes a loopback endpoint. An optional fourth service lets [phones join](../adr/0015-phone-microphones.md) from the local network. The browser requests microphone permission directly. No microphone device mapping into Docker is required.
 
     Browser running React and the TypeScript game engine
        | REST commands and reads, SSE updates
@@ -10,7 +10,7 @@ One laptop hosts three Docker Compose services. Only the application exposes a l
        |                                               v
        +-------- local data directory <------------ Python worker
 
-The worker and API run separately within one codebase. They use the same domain rules, persistence contracts and schema version. The worker can be unavailable while a prepared song plays, provided its source remains available. No VPS, remote worker credentials, phone pairing or paid processing service is required by this design.
+The worker and API run separately within one codebase. They use the same domain rules, persistence contracts and schema version. The worker can be unavailable while a prepared song plays, provided its source remains available. No VPS, remote worker credentials, or paid processing service is required by this design.
 
 ## Repository layout
 

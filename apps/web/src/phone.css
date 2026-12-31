@@ -1,0 +1,26 @@
+/* One thumb, a small screen and a dark room. */
+:root {
+  font-size: 1.15rem;
+}
+
+main {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  min-height: 100dvh;
+  padding: 1.5rem;
+  border-block: 1rem solid var(--singer, transparent);
+}
+
+h1 {
+  overflow-wrap: anywhere;
+}
+
+button {
+  width: 100%;
+  min-height: 3.5rem;
+}
+
+meter {
+  height: 2rem;
+}

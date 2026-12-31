@@ -4,7 +4,8 @@
 | --- | --- |
 | Instance | Independent installation with one shared library and at most one active game session. |
 | Session | Period of control by one main screen, possibly spanning several rounds. |
-| Microphone link | Future phone feature. Temporary session credential for joining as a phone microphone. |
+| Microphone link | Temporary invitation, shown as a QR code, for joining as a phone microphone. |
+| Phone | Guest device that joined through a microphone link. It is an input and controls nothing. |
 | Round | One full song with one to four singers. |
 | Song | Library entry keyed by YouTube video ID. |
 | Ready | Eligible for playback and scoring, including random selection. |
