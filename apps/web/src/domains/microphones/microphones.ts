@@ -1,11 +1,7 @@
-import type { Reading } from "./analyzer";
-import { FeedbackGuard } from "./feedback";
+import { askForAccess, type Capture, captureDevice, type Device, listDevices } from "./devices";
+import { FeedbackGuard } from "./domain/feedback";
+import type { Reading } from "./domain/reading";
 import processorUrl from "./processor.ts?worker&url";
-
-export interface Device {
-  id: string;
-  label: string;
-}
 
 export type InputState = "opening" | "open" | "lost";
 
@@ -26,7 +22,7 @@ export type Hear = (deviceId: string, reading: Reading, now: number) => void;
 /** Remote inputs need IDs that no device of this computer has. */
 export const REMOTE = "remote:";
 
-export function isRemote(deviceId: string): boolean {
+function isRemote(deviceId: string): boolean {
   return deviceId.startsWith(REMOTE);
 }
 
@@ -43,19 +39,6 @@ interface Input {
   delay: number;
   monitor: GainNode | null;
   stop: () => void;
-}
-
-/** These entries repeat a device that is also listed by itself. */
-const ALIASES = ["default", "communications"];
-
-function stopTracks(stream: MediaStream) {
-  for (const track of stream.getTracks()) track.stop();
-}
-
-/** Seconds between sound and samples. Not every browser reports them. */
-function delayOf(stream: MediaStream): number {
-  const settings = stream.getAudioTracks()[0]?.getSettings() as { latency?: number } | undefined;
-  return settings?.latency ?? 0;
 }
 
 /** Owns every microphone of the page. Voices reach the speakers live, nothing is recorded. */
@@ -90,8 +73,12 @@ export class Microphones {
     return this.#inputs.get(deviceId)?.level ?? 0;
   }
 
-  /** Play an input through the speakers with a volume from 0 to 1. This does not affect scores. */
-  setVolume(deviceId: string, volume: number): void {
+  /**
+   * Play an input through the speakers with a volume from 0 to 1. This does not affect scores.
+   * Remote inputs stay silent, because they arrive too late to be heard next to the real voice.
+   */
+  setVolume(deviceId: string, wanted: number): void {
+    const volume = isRemote(deviceId) ? 0 : wanted;
     // Turning a howling microphone down is the way to hear it again.
     if (volume !== this.#volumes.get(deviceId)) this.#muted.delete(deviceId);
     this.#volumes.set(deviceId, volume);
@@ -107,26 +94,14 @@ export class Microphones {
 
   /** Ask for permission once, then list the inputs. */
   async requestAccess(): Promise<void> {
-    try {
-      stopTracks(await navigator.mediaDevices.getUserMedia({ audio: true }));
-    } catch (error) {
-      const denied = error instanceof DOMException && error.name === "NotAllowedError";
-      this.#publish({ access: denied ? "denied" : "missing" });
-      return;
-    }
-    this.#publish({ access: "granted" });
-    await this.refresh();
+    const access = await askForAccess();
+    this.#publish({ access });
+    if (access === "granted") await this.refresh();
   }
 
-  /** List the inputs without asking. Browsers hide the names without permission. */
   async refresh(): Promise<void> {
-    const found = await navigator.mediaDevices.enumerateDevices();
-    const devices = found
-      .filter(({ kind, deviceId }) => kind === "audioinput" && !ALIASES.includes(deviceId))
-      .filter(({ deviceId, label }) => deviceId && label)
-      .map(({ deviceId, label }) => ({ id: deviceId, label }));
-    this.#local = devices;
-    this.#publish(devices.length > 0 ? { access: "granted" } : {});
+    this.#local = await listDevices();
+    this.#publish(this.#local.length > 0 ? { access: "granted" } : {});
   }
 
   /** Offer an input from elsewhere, or replace its broken connection. */
@@ -174,32 +149,13 @@ export class Microphones {
     this.#publish();
   }
 
-  /** The samples of an input, how to end them, and how late they are. */
-  async #capture(
-    id: string,
-  ): Promise<{ stream: MediaStream; end: () => void; delay: () => number }> {
+  async #capture(id: string): Promise<Capture> {
     const remote = this.#remotes.get(id);
     // Its owner ends the stream, because it can be opened again.
-    if (remote) return { stream: remote.stream, end: () => undefined, delay: remote.delay };
+    if (remote) return { stream: remote.stream, delay: remote.delay, end: () => undefined };
     // Asking for a device that cannot exist here would only prompt for permission.
     if (isRemote(id)) throw new Error("The remote input is not connected");
-    const stream = await navigator.mediaDevices.getUserMedia({
-      // Processing meant for calls would distort singing.
-      audio: {
-        deviceId: { exact: id },
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false,
-      },
-    });
-    const delay = delayOf(stream);
-    return {
-      stream,
-      end: () => {
-        stopTracks(stream);
-      },
-      delay: () => delay,
-    };
+    return captureDevice(id);
   }
 
   async #open(id: string): Promise<void> {

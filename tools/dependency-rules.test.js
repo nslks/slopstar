@@ -7,6 +7,8 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { ESLint, Linter } from "eslint";
+
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const BASE = {
   "apps/web/src/App.ts": "",
@@ -80,3 +82,17 @@ for (const [file, target, rule] of rejected) {
     assert.ok(violations(file, target).includes(rule));
   });
 }
+
+test("rules in domain folders and in the engine use no browser", async () => {
+  const eslint = new ESLint({ cwd: root });
+  const report = async (file) => {
+    const { rules } = await eslint.calculateConfigForFile(join(root, file));
+    const rule = rules["no-restricted-globals"];
+    const config = { rules: rule ? { "no-restricted-globals": rule } : {} };
+    return new Linter().verify('fetch("/api");', config).length;
+  };
+  assert.equal(await report(`${web}domains/library/domain/entry.ts`), 1);
+  assert.equal(await report(`${web}domains/sounds/domain/score.ts`), 1);
+  assert.equal(await report("packages/game-engine/src/index.ts"), 1);
+  assert.equal(await report(`${web}domains/library/api.ts`), 0);
+});

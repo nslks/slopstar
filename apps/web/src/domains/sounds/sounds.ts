@@ -1,4 +1,4 @@
-import { type Cue, CUES, MUSIC, MUSIC_SECONDS, type Tone } from "./score";
+import { type Cue, CUES, MUSIC, MUSIC_SECONDS, type Tone } from "./domain/score";
 
 /** Triggers of the same cue in quicker succession are one. */
 const REPEAT_SECONDS = 0.05;

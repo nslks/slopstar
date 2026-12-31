@@ -1,4 +1,5 @@
-export type { Reading } from "./analyzer";
-export type { Device, Microphones, RemoteInput, Snapshot } from "./microphones";
-export { isRemote, REMOTE } from "./microphones";
+export type { Device } from "./devices";
+export type { Reading } from "./domain/reading";
+export type { Microphones, RemoteInput, Snapshot } from "./microphones";
+export { REMOTE } from "./microphones";
 export { useMicrophones } from "./useMicrophones";

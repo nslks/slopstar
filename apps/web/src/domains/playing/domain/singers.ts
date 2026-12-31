@@ -1,5 +1,7 @@
 import type { Difficulty } from "@slopstar/game-engine";
 
+import type { Seat } from "../../phones";
+
 export const MAX_SINGERS = 4;
 
 /** Place in the lobby. It also decides the color. */
@@ -56,6 +58,14 @@ export function seatPhone(
   const everyone = singers.some(({ deviceId }) => deviceId === null) ? singers : addSinger(singers);
   const free = everyone.find(({ deviceId }) => deviceId === null);
   return free ? changeSinger(everyone, free.slot, { deviceId: phone.id, name: phone.name }) : null;
+}
+
+/** What a phone is told about its place. */
+export function seatOf(singers: readonly Singer[], phoneId: string, inLobby: boolean): Seat {
+  const singer = singers.find(({ deviceId }) => deviceId === phoneId);
+  if (singer) return { kind: "seated", slot: singer.slot, name: singer.name };
+  // In the lobby every free place has been given away already.
+  return { kind: inLobby ? "full" : "waiting" };
 }
 
 /** Each input belongs to one singer only. */

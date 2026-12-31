@@ -1,4 +1,4 @@
-import type { Reading } from "./analyzer";
+import type { Reading } from "./reading";
 
 /** Speakers that feed a microphone produce a loud tone that hardly changes. Voices always do. */
 const LOUD = 0.25;

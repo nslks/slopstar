@@ -1,5 +1,6 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
+import { Cabinet } from "./Cabinet";
 import { AddSong, type Entry, Library, SongGrid, useLibrary } from "./domains/library";
 import { addSinger, Round, type Singer, SongPreview } from "./domains/playing";
 import { InvitePhones, usePhones } from "./domains/phones";
@@ -8,7 +9,6 @@ import { mixOf, SoundPanel, useSound } from "./domains/settings";
 import { useSounds } from "./domains/sounds";
 import { Menu, type Screen } from "./Menu";
 import { useArrowKeys } from "./ui/arrowKeys";
-import { isDialogOpen } from "./ui/Dialog";
 import { useHealth } from "./useHealth";
 
 const TITLES: Record<Exclude<Screen, "menu">, string> = {
@@ -46,6 +46,9 @@ export function App() {
     setFocused(null);
     setScreen(next);
   }, []);
+  const back = useCallback(() => {
+    open("menu");
+  }, [open]);
   const sing = useCallback((entry: Entry) => {
     setFocused(entry.videoId);
     setSinging(entry);
@@ -101,7 +104,7 @@ export function App() {
     );
   }
   return (
-    <Cabinet title={TITLES[screen]} onBack={open}>
+    <Cabinet title={TITLES[screen]} onBack={back}>
       {notices}
       {screen === "play" && (
         <SongGrid
@@ -131,48 +134,5 @@ export function App() {
         />
       )}
     </Cabinet>
-  );
-}
-
-interface CabinetProps {
-  title?: string;
-  onBack?: (screen: Screen) => void;
-  children: ReactNode;
-}
-
-/** The jukebox around every screen except the stage. */
-function Cabinet({ title, onBack, children }: CabinetProps) {
-  useEffect(() => {
-    if (!onBack) return;
-    function onKeyDown(event: KeyboardEvent) {
-      // An open dialog closes first.
-      if (event.key === "Escape" && !isDialogOpen()) onBack?.("menu");
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [onBack]);
-
-  return (
-    <main className="cabinet">
-      <header>
-        <p className="logo">
-          Slop<span>Star</span>
-        </p>
-        {title ? <h1>{title}</h1> : <h1 className="hidden">SlopStar</h1>}
-        {onBack && (
-          <button
-            type="button"
-            onClick={() => {
-              onBack("menu");
-            }}
-          >
-            Main menu
-          </button>
-        )}
-      </header>
-      {children}
-    </main>
   );
 }

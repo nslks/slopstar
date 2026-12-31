@@ -1,2 +1,2 @@
-export type { Cue } from "./score";
+export type { Cue } from "./domain/score";
 export { useSounds } from "./useSounds";

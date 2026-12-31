@@ -1,13 +1,13 @@
 import { REMOTE } from "../microphones";
 import { answer, dismiss, invite, type Invitation, takeOffers, withdraw } from "./api";
 import { createConnection, describe } from "./connection";
+import { delayBetween, NOTHING_SENT, type Transmission } from "./domain/delay";
 import { readFromPhone, type Seat } from "./domain/messages";
 
 const POLL_MS = 1000;
 /** Phones report every second. Browsers notice a vanished or locked phone much later. */
 const LOST_AFTER_MS = 3000;
-/** Recording, encoding and sending take about this long before the network adds its part. */
-const SENDER_DELAY = 0.04;
+const UNKNOWN_DELAY = delayBetween(NOTHING_SENT, NOTHING_SENT);
 
 export interface Phone {
   /** Works as the ID of an input. */
@@ -25,7 +25,7 @@ interface Guest {
   stream: MediaStream | null;
   sink: HTMLAudioElement;
   delay: number;
-  buffered: { seconds: number; samples: number };
+  sent: Transmission;
   /** Time of the last report. */
   heard: number;
   seat: string;
@@ -62,7 +62,7 @@ export class PhoneHost {
 
   /** Seconds between a voice and its samples, estimated from the connection. */
   delay(id: string): number {
-    return this.#guests.get(id.slice(REMOTE.length))?.delay ?? SENDER_DELAY;
+    return this.#guests.get(id.slice(REMOTE.length))?.delay ?? UNKNOWN_DELAY;
   }
 
   /** Tell a phone its place. */
@@ -122,8 +122,8 @@ export class PhoneHost {
       channel: null,
       stream: null,
       sink: new Audio(),
-      delay: SENDER_DELAY,
-      buffered: { seconds: 0, samples: 0 },
+      delay: UNKNOWN_DELAY,
+      sent: NOTHING_SENT,
       heard: performance.now(),
       seat: "",
     };
@@ -168,23 +168,18 @@ export class PhoneHost {
 
   async #measure(guest: Guest): Promise<void> {
     if (guest.connection.connectionState !== "connected") return;
-    let trip = 0;
-    let buffer = 0;
+    const sent = { ...guest.sent, roundTripSeconds: 0 };
     (await guest.connection.getStats()).forEach((report: Record<string, unknown>) => {
       if (report.type === "candidate-pair" && typeof report.currentRoundTripTime === "number") {
-        trip = Math.max(trip, report.currentRoundTripTime);
+        sent.roundTripSeconds = Math.max(sent.roundTripSeconds, report.currentRoundTripTime);
       }
       if (report.type === "inbound-rtp" && report.kind === "audio") {
-        const seconds = Number(report.jitterBufferDelay ?? 0);
-        const samples = Number(report.jitterBufferEmittedCount ?? 0);
-        const { buffered } = guest;
-        if (samples > buffered.samples) {
-          buffer = (seconds - buffered.seconds) / (samples - buffered.samples);
-        }
-        guest.buffered = { seconds, samples };
+        sent.bufferedSeconds = Number(report.jitterBufferDelay ?? 0);
+        sent.bufferedSamples = Number(report.jitterBufferEmittedCount ?? 0);
       }
     });
-    guest.delay = SENDER_DELAY + trip / 2 + buffer;
+    guest.delay = delayBetween(guest.sent, sent);
+    guest.sent = sent;
   }
 
   #lose(id: string): void {

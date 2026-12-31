@@ -6,8 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 from redis import Redis
 
-from slopstar_api.phone_server import create_certificate, create_guest_app
+from slopstar_api.phone_server import create_guest_app
 from slopstar_api.phones import PhoneLink
+from slopstar_api.phones.certificate import create_certificate
 from slopstar_api.phones.storage import INVITATION, RedisMailbox
 from slopstar_api.queue import connect_for_requests
 

@@ -1,5 +1,13 @@
-import { type SyntheticEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type SyntheticEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
+import { LevelMeter } from "../../ui/LevelMeter";
 import { NAME_LENGTH } from "./domain/messages";
 import { type GuestState, PhoneGuest } from "./guest";
 
@@ -100,31 +108,29 @@ export function PhonePage({ token }: { token: string }) {
   );
 }
 
-const QUIETEST = -60;
-
 function Meter({ stream }: { stream: MediaStream | null }) {
-  const meter = useRef<HTMLMeterElement>(null);
+  const analyser = useRef<AnalyserNode>(null);
 
   useEffect(() => {
     if (!stream) return;
     const context = new AudioContext();
     context.resume().catch(() => undefined);
-    const analyser = context.createAnalyser();
-    context.createMediaStreamSource(stream).connect(analyser);
-    const samples = new Float32Array(analyser.fftSize);
-    let frame = requestAnimationFrame(function draw() {
-      analyser.getFloatTimeDomainData(samples);
-      const level = Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length);
-      if (meter.current) meter.current.value = Math.max(QUIETEST, 20 * Math.log10(level));
-      frame = requestAnimationFrame(draw);
-    });
+    analyser.current = context.createAnalyser();
+    context.createMediaStreamSource(stream).connect(analyser.current);
     return () => {
-      cancelAnimationFrame(frame);
+      analyser.current = null;
       void context.close().catch(() => undefined);
     };
   }, [stream]);
 
-  return <meter ref={meter} min={QUIETEST} max={0} value={QUIETEST} aria-label="Your level" />;
+  const read = useCallback(() => {
+    if (!analyser.current) return 0;
+    const samples = new Float32Array(analyser.current.fftSize);
+    analyser.current.getFloatTimeDomainData(samples);
+    return Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length);
+  }, []);
+
+  return <LevelMeter label="Your level" read={read} />;
 }
 
 /** Keep the screen on where the browser can, because a locked phone stops recording. */

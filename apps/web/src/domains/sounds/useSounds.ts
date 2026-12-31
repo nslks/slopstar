@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 
-import type { Cue } from "./score";
+import type { Cue } from "./domain/score";
 import { Sounds } from "./sounds";
 
 interface Options {

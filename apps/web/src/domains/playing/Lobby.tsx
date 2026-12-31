@@ -1,6 +1,7 @@
 import type { Difficulty } from "@slopstar/game-engine";
-import { useEffect, useRef } from "react";
+import { useCallback } from "react";
 
+import { LevelMeter } from "../../ui/LevelMeter";
 import type { Microphones, Snapshot } from "../microphones";
 import { addSinger, changeSinger, isTaken, MAX_SINGERS, type Singer } from "./domain/singers";
 
@@ -145,23 +146,10 @@ interface LevelProps {
   name: string;
 }
 
-const QUIETEST = -60;
-
 function Level({ microphones, deviceId, name }: LevelProps) {
-  const meter = useRef<HTMLMeterElement>(null);
-
-  useEffect(() => {
-    let frame = requestAnimationFrame(function draw() {
-      const level = deviceId === null ? 0 : microphones.level(deviceId);
-      if (meter.current) meter.current.value = Math.max(QUIETEST, 20 * Math.log10(level));
-      frame = requestAnimationFrame(draw);
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, [microphones, deviceId]);
-
-  return (
-    <meter ref={meter} min={QUIETEST} max={0} value={QUIETEST} aria-label={`Level of ${name}`} />
+  const read = useCallback(
+    () => (deviceId === null ? 0 : microphones.level(deviceId)),
+    [microphones, deviceId],
   );
+  return <LevelMeter label={`Level of ${name}`} read={read} />;
 }

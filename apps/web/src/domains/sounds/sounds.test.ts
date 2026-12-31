@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { CUES, MUSIC, MUSIC_SECONDS } from "./score";
+import { CUES, MUSIC, MUSIC_SECONDS } from "./domain/score";
 import { Sounds } from "./sounds";
 
 /** Test doubles, because jsdom has no Web Audio. */
