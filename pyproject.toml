@@ -5,7 +5,7 @@ requires-python = "==3.13.*"
 dependencies = ["slopstar-api", "slopstar-worker"]
 
 [dependency-groups]
-dev = ["import-linter==2.18", "mypy==2.5.0", "pytest==9.2.0", "ruff==0.17.8"]
+dev = ["import-linter==2.18", "mypy==2.5.0", "pytest==9.2.0", "pytest-cov==7.1.0", "ruff==0.17.8"]
 
 [tool.uv]
 package = false
@@ -49,6 +49,21 @@ module = [
 ]
 ignore_missing_imports = true
 follow_imports = "skip"
+
+[tool.coverage.run]
+branch = true
+# Rules and use cases only. Adapters have integration tests but no threshold.
+include = [
+    "apps/api/src/slopstar_api/*/_*.py",
+    "apps/api/src/slopstar_api/processing/song.py",
+    "apps/worker/src/slopstar_worker/charting.py",
+]
+omit = ["*/__init__.py"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+exclude_also = ["class .*Protocol\\):"]
 
 [tool.pytest.ini_options]
 testpaths = ["apps/api/tests", "apps/worker/tests"]

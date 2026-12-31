@@ -1,0 +1,96 @@
+# Builds the images of a version. Publishing needs a manual start with "publish" on main.
+# Rules: docs/deployment.md#releases
+name: Release
+run-name: ${{ inputs.publish && 'Publish' || 'Try' }} ${{ inputs.version }}
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version such as 1.2.0
+        required: true
+      publish:
+        description: Publish the images. Otherwise only build them.
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: release
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/slopstar
+  VERSION: ${{ inputs.version }}
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the version and the branch
+        run: |
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
+            { echo "::error::$VERSION is not a version such as 1.2.0"; exit 1; }
+          [[ "${{ inputs.publish }}" != true || "$GITHUB_REF" == refs/heads/main ]] ||
+            { echo "::error::Only main can be published"; exit 1; }
+      - name: Refuse to replace a published version
+        if: inputs.publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for name in app worker; do
+            if docker manifest inspect "$IMAGE-$name:$VERSION" >/dev/null 2>&1; then
+              echo "::error::$IMAGE-$name:$VERSION exists already"; exit 1
+            fi
+          done
+
+  build:
+    needs: version
+    strategy:
+      matrix:
+        image: [app, worker]
+        arch: [amd64, arm64]
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          docker build --file docker/Dockerfile --target "${{ matrix.image }}" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.licenses=MIT" \
+            --tag "$IMAGE-${{ matrix.image }}:$VERSION-${{ matrix.arch }}" .
+          docker image inspect --format '{{.Architecture}} {{.Size}} {{json .Config.Labels}}' \
+            "$IMAGE-${{ matrix.image }}:$VERSION-${{ matrix.arch }}"
+      - name: Publish this architecture
+        if: inputs.publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE-${{ matrix.image }}:$VERSION-${{ matrix.arch }}"
+
+  publish:
+    needs: build
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - name: Combine both architectures
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for name in app worker; do
+            docker buildx imagetools create --tag "$IMAGE-$name:$VERSION" \
+              "$IMAGE-$name:$VERSION-amd64" "$IMAGE-$name:$VERSION-arm64"
+          done

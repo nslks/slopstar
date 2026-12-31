@@ -1,0 +1,9 @@
+# Run published images instead of building them:
+#   SLOPSTAR_VERSION=1.0.0 docker compose --file compose.yaml --file compose.release.yaml up --wait
+services:
+  app:
+    image: ghcr.io/nslks/slopstar-app:${SLOPSTAR_VERSION:?Set the version to run}
+    build: !reset null
+  worker:
+    image: ghcr.io/nslks/slopstar-worker:${SLOPSTAR_VERSION:?Set the version to run}
+    build: !reset null
