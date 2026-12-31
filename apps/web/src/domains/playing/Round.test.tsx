@@ -28,7 +28,6 @@ const host = { assign: vi.fn(), dismiss: vi.fn(), delay: () => 0.1 };
 let phones: Phone[];
 vi.mock("../microphones", () => ({
   useMicrophones: () => [microphones, snapshot],
-  isRemote: (id: string) => id.startsWith("remote:"),
 }));
 
 const SINGER: Singer = { slot: 0, name: "Ada", deviceId: "usb", difficulty: "normal" };
@@ -428,7 +427,7 @@ it("keeps one timer and one listener over repeated pauses and restarts", async (
 const stream = {} as MediaStream;
 const PHONE: Phone = { id: "remote:1", name: "Cleo", muted: false, stream };
 
-it("seats phones in free places and keeps their voices off the speakers", async () => {
+it("seats phones in free places", async () => {
   phones = [PHONE, { ...PHONE, id: "remote:2", name: "Dan" }];
   await open();
   expect(microphones.attach).toHaveBeenCalledTimes(2);
@@ -436,7 +435,6 @@ it("seats phones in free places and keeps their voices off the speakers", async 
   expect(names).toEqual(["Ada", "Cleo", "Dan"]);
   expect(host.assign).toHaveBeenCalledWith("remote:1", { kind: "seated", slot: 1, name: "Cleo" });
   expect(microphones.setVolume).toHaveBeenCalledWith("usb", 0.5);
-  expect(microphones.setVolume).toHaveBeenCalledWith("remote:1", 0);
   press("Remove Cleo");
   expect(host.dismiss).toHaveBeenCalledWith("remote:1");
 });

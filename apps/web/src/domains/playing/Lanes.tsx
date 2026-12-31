@@ -2,14 +2,8 @@ import type { Song } from "@slopstar/game-engine";
 import { useEffect, useRef } from "react";
 
 import { justFinished, praise } from "./domain/lane";
-import type { Performance } from "./domain/performance";
-import type { Singer } from "./domain/singers";
+import type { Act } from "./domain/performance";
 import { drawLane } from "./drawLane";
-
-export interface Act {
-  singer: Singer;
-  performance: Performance;
-}
 
 interface Props {
   acts: readonly Act[];

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
-import { Analyzer, type Reading } from "./analyzer";
+import { Analyzer } from "./analyzer";
+import type { Reading } from "./domain/reading";
 
 const RATE = 48_000;
 const BLOCK = 128;

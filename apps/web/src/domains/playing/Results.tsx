@@ -1,5 +1,5 @@
+import type { Act } from "./domain/performance";
 import { rank } from "./domain/ranking";
-import type { Act } from "./Lanes";
 import { DIFFICULTIES } from "./Lobby";
 
 export function Results({ acts }: { acts: readonly Act[] }) {

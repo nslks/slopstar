@@ -1,5 +1,7 @@
 import { type Difficulty, type Note, type Observation, Scorer } from "@slopstar/game-engine";
 
+import type { Singer, Slot } from "./singers";
+
 /** Converts times of the audio clock to song positions without passing on jitter. */
 export class Timeline {
   static readonly #JUMP_MS = 50;
@@ -60,4 +62,27 @@ export class Performance {
     const oldest = observation.endMs - TRACE_MS;
     while ((this.#trace[0]?.endMs ?? Infinity) < oldest) this.#trace.shift();
   }
+}
+
+/** Performances belong to a place, so a singer keeps the points after changing the input. */
+export type Performances = ReadonlyMap<Slot, Performance>;
+
+export interface Act {
+  singer: Singer;
+  performance: Performance;
+}
+
+/** Every round starts with fresh scores. */
+export function startPerformances(
+  singers: readonly Singer[],
+  notes: readonly Note[],
+): Performances {
+  return new Map(singers.map(({ slot, difficulty }) => [slot, new Performance(notes, difficulty)]));
+}
+
+export function actsOf(singers: readonly Singer[], performances: Performances): Act[] {
+  return singers.flatMap((singer) => {
+    const performance = performances.get(singer.slot);
+    return performance ? [{ singer, performance }] : [];
+  });
 }

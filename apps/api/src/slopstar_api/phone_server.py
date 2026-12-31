@@ -1,13 +1,10 @@
 """Optional HTTPS server for phones in the local network. See ADR 0015.
 
-Phones allow microphones on encrypted pages only. The certificate is made here and unknown
-to every phone, so each browser shows a warning once.
+Phones allow microphones on encrypted pages only.
 """
 
-import ipaddress
 import logging
 import os
-import subprocess
 import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -21,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from redis.exceptions import RedisError
 
 from slopstar_api.phones import Mailbox, PhoneLink
+from slopstar_api.phones.certificate import create_certificate
 from slopstar_api.phones.http import create_guest_router
 from slopstar_api.phones.storage import RedisMailbox
 from slopstar_api.queue import connect_for_requests
@@ -83,30 +81,6 @@ def create_guest_app(mailbox: Mailbox, address: str, web_dir: Path) -> FastAPI:
 
     app.mount("/assets", StaticFiles(directory=web_dir / "assets"))
     return app
-
-
-def create_certificate(folder: Path, host: str) -> tuple[Path, Path]:
-    """Reuse the certificate of this address, so phones warn once and not after every start."""
-    try:
-        name = f"IP:{ipaddress.ip_address(host)}"
-    except ValueError:
-        name = f"DNS:{host}"
-    folder.mkdir(parents=True, exist_ok=True)
-    key, certificate = folder / "key.pem", folder / "certificate.pem"
-    used = folder / "name"
-    month = str(30 * 24 * 60 * 60)
-    check = ["openssl", "x509", "-checkend", month, "-noout", "-in", str(certificate)]
-    known = used.exists() and used.read_text() == name
-    if known and subprocess.run(check, capture_output=True).returncode == 0:
-        return key, certificate
-    command = ["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256"]
-    command += ["-nodes", "-days", "397", "-subj", "/CN=SlopStar", "-keyout", str(key)]
-    command += ["-out", str(certificate), "-addext", f"subjectAltName={name}"]
-    command += ["-addext", "extendedKeyUsage=serverAuth"]
-    subprocess.run(command, check=True, capture_output=True)
-    key.chmod(0o600)
-    used.write_text(name)
-    return key, certificate
 
 
 def main() -> None:

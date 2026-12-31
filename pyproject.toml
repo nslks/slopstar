@@ -98,12 +98,33 @@ forbidden_modules = [
     "slopstar_api.library.oembed",
     "slopstar_api.main",
     "slopstar_api.phone_server",
+    "slopstar_api.phones.certificate",
     "slopstar_api.processing.rq_queue",
+    "slopstar_api.processing.song_files",
     "slopstar_api.queue",
     "sqlalchemy",
     "starlette",
     "slopstar_api.processing.workspaces",
     "uvicorn",
+]
+
+[[tool.importlinter.contracts]]
+name = "Charting rules know no models, files or jobs"
+type = "forbidden"
+source_modules = ["slopstar_worker.charting"]
+forbidden_modules = [
+    "redis",
+    "rq",
+    "slopstar_api.*.storage",
+    "slopstar_api.database",
+    "slopstar_api.processing.song_files",
+    "slopstar_worker.jobs",
+    "slopstar_worker.models",
+    "slopstar_worker.retrieve",
+    "slopstar_worker.stages",
+    "slopstar_worker.ytdlp",
+    "subprocess",
+    "yt_dlp",
 ]
 
 [[tool.importlinter.contracts]]
@@ -117,6 +138,7 @@ protected_modules = [
     "slopstar_api.*.http",
     "slopstar_api.*.storage",
     "slopstar_api.library.oembed",
+    "slopstar_api.phones.certificate",
     "slopstar_api.processing.rq_queue",
     "slopstar_api.processing.song_files",
     "slopstar_api.processing.workspaces",

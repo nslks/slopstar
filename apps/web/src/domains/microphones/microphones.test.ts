@@ -233,6 +233,9 @@ it("treats a remote input like a device without asking for permission", async ()
   const node = FakeNode.instances.findLast(({ port }) => port.onmessage !== null);
   node?.port.onmessage?.({ data: { start: 1, end: 1.01, pitch: 60, level: 0.1 } });
   expect(heard).toEqual([0.8]);
+  // It arrives too late to be heard, so there is no delay to warn about.
+  microphones.setVolume("remote:1", 1);
+  expect(microphones.snapshot().delay).toBeNull();
   microphones.detach("remote:1");
   expect(state()).toBe("lost");
   // The phone still needs its stream to connect again.
