@@ -38,4 +38,4 @@ The worker image grows to about 1.9 GB and the weights need about 1.7 GB. Docker
 
 ## Verification
 
-Test charting with synthetic words and pitch, stages with generated media, and model failures with substitute processes. The models themselves are checked by hand, because tests have no internet access. Musical quality on more songs and by listening stays open in [#18](https://github.com/nslks/slopstar/issues/18).
+Test charting with synthetic words and pitch, stages with generated media, and model failures with substitute processes. The models themselves are checked by hand, because tests have no internet access. Only one song has been measured. Musical quality on more songs and by listening is unverified.

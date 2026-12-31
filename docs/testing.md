@@ -12,7 +12,7 @@
 
 Generate synthetic test tones with known pitch, level and duration. Include silence, pitch changes, octave shifts, deliberate gaps and independent concurrent channels. Keep these tests separate from physical USB validation. Retain no player audio.
 
-For the [hardware investigation](https://github.com/nslks/slopstar/issues/52), record computer, browser, interface, sample rate, device count, actual latency, drift, frame times and dropouts. Repeat idle and during processing. Mark untested cases explicitly. Track 60 FPS at 1080p as a target until a reference setup is measured.
+For tests with real hardware, record computer, browser, interface, sample rate, device count, actual latency, drift, frame times and dropouts. Repeat idle and during processing. Mark untested cases explicitly. Track 60 FPS at 1080p as a target until a reference setup is measured.
 
 PR checks cover formatting, lint, types, unit, component, integration and architecture tests, domain coverage, frontend build and Docker builds. Record reproducible E2E and hardware evidence for relevant changes. Required checks must pass before merge. The [Check workflow](../.github/workflows/check.yml) runs `make check` and starts the built application. That includes the architecture checks and the domain coverage. The browser tests run next to it, one job per browser.
 
@@ -26,14 +26,29 @@ The songs use VP9 and Opus, because the test browsers lack H.264 and AAC. Firefo
 
 ## Desktop compatibility
 
-Target broad desktop support from day one. Use the following initial matrix to organize evidence. Extend it for additional browsers as needed. No combination has been verified yet.
+Target broad desktop support. "Simulated" means that the automated rounds pass with oscillators instead of microphones. No combination has been tested with real microphones yet.
 
-| Host | Initial browser targets |
-| --- | --- |
-| macOS, Apple Silicon first | Safari, Firefox, Chrome, Edge |
-| Windows | Firefox, Chrome, Edge |
-| Linux | Firefox, Chrome, Edge |
+| Host | Browser | State on 2026-12-31 |
+| --- | --- | --- |
+| macOS, Apple Silicon | Chrome, Edge, Firefox, Safari | Untested. The Docker installation on this host is verified |
+| Windows | Chrome, Edge, Firefox | Untested, including the Docker installation |
+| Linux, ARM and Intel | Chromium 158 | Simulated |
+| Linux, ARM and Intel | Firefox 159 | Simulated |
+| Linux, ARM and Intel | WebKit 27.2 of Playwright, related to Safari but not the same | Simulated |
+| Linux | Chrome, Edge | Untested |
 
-Run automated scenarios across Chromium, Firefox and WebKit. Record the actual runtime used. Report Safari and individual browser results only after testing the corresponding browser. Test local Docker startup and persistence separately from host browser microphone access.
+For each run, record the commit, OS, CPU architecture, browser version, permission outcome, playback and scoring behavior, USB device count and recovery after disconnect. Classify each case as passed, failed, blocked or untested.
 
-For each run, record the commit, OS, CPU architecture, browser version, permission outcome, playback and scoring behavior, USB device count and recovery after disconnect. Classify each case as passed, failed, blocked or untested. Link evidence in [#52](https://github.com/nslks/slopstar/issues/52) and [#47](https://github.com/nslks/slopstar/issues/47).
+## Check with real microphones
+
+This needs about 15 minutes, one to four USB microphones and loudspeakers. Open a prepared song in the browser under test.
+
+1. Allow microphones in the lobby. Every device appears once, and speaking into one moves only its own meter.
+2. Unplug a microphone in the lobby and plug it in again. The entry shows Disconnected, then Try again brings it back.
+3. Listen to your own voice through the speakers. Note the delay that the lobby shows and whether it disturbs you. Move the microphone towards the speaker until it whistles. It must fall silent after about two seconds.
+4. Sing a verse in tune, then hum it an octave lower, then stay silent. The first two score, the last one does not. If silence scores, the speakers reach the microphone. Lower the music or note the distance.
+5. Sing with two, three and four people. Each lane follows only its own singer. A voice that also colors a neighboring lane is bleed.
+6. Unplug one microphone during the song. The round pauses. Reconnect and resume, then repeat it and continue without the singer.
+7. Add another song so that it is prepared during a round. Watch for stutters in video, sound and lanes.
+
+Report the results in a new issue. Record no voices.
