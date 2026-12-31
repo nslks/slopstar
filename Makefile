@@ -4,7 +4,7 @@ PYTHON = docker run --rm slopstar-python-tools
 TEST = docker compose --file compose.test.yaml
 DEV = docker compose --file compose.yaml --file compose.dev.yaml
 
-.PHONY: dev stop build test lint format format-check typecheck types check clean web-tools python-tools
+.PHONY: dev stop build test lint format format-check typecheck types check clean web-tools python-tools e2e e2e-images
 
 dev:
 	$(DEV) up --build
@@ -25,6 +25,19 @@ python-tools:
 test: web-tools python-tools
 	$(WEB) pnpm test
 	$(TEST) run --rm tests; status=$$?; $(TEST) down; exit $$status
+
+# Each browser gets its own application, so they can run side by side: make -j3 e2e
+E2E = BROWSER=$* docker compose --project-name slopstar-e2e-$* --file compose.e2e.yaml
+
+e2e: e2e-chromium e2e-firefox e2e-webkit
+
+e2e-images: web-tools python-tools
+	@$(BUILD) --target browser-tests --tag slopstar-browser-tests . >/dev/null
+	@docker compose build --quiet app
+
+e2e-%: e2e-images
+	@mkdir -p test-results/$*
+	$(E2E) run --rm browser; status=$$?; $(E2E) down --volumes; exit $$status
 
 lint: web-tools python-tools
 	$(WEB) pnpm lint

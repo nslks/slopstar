@@ -69,6 +69,7 @@ export function Stage({ song, singers, onSingers, onLeave, onFailure }: Props) {
       vocals: vocals.current,
       video: video.current,
     });
+    playback.current.setVolume(1, 0.25);
   }, []);
 
   /** Every round starts with fresh scores. */

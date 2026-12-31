@@ -1,4 +1,5 @@
-import { type Entry, LibraryError } from "./api";
+import { LibraryError } from "./api";
+import type { Entry } from "./domain/entry";
 
 const STAGES: Record<string, string> = {
   retrieve: "Downloading video",
@@ -30,9 +31,14 @@ export function describeStatus(entry: Entry): string {
     : `${stage}… ${String(Math.round(entry.progress * 100))}%`;
 }
 
+const PROBLEMS: Partial<Record<LibraryError["code"], string>> = {
+  invalid_link: "This is not a link to a YouTube video.",
+  not_failed: "This song is being prepared again already.",
+  now_playing: "This song is being played. End the round first.",
+  unknown_entry: "This song was deleted already.",
+};
+
 export function describeProblem(error: unknown): string {
-  if (error instanceof LibraryError && error.code === "invalid_link") {
-    return "This is not a link to a YouTube video.";
-  }
-  return "That did not work. Check that SlopStar is running and try again.";
+  const known = error instanceof LibraryError ? PROBLEMS[error.code] : undefined;
+  return known ?? "That did not work. Check that SlopStar is running and try again.";
 }

@@ -3,6 +3,7 @@ RUN npm install --global pnpm@12.31.0
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
+COPY apps/e2e/package.json apps/e2e/
 COPY packages/game-engine/package.json packages/game-engine/
 COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile
@@ -10,6 +11,14 @@ COPY . .
 
 FROM web-tools AS web-build
 RUN pnpm build
+
+# Keep the version equal to apps/e2e/package.json.
+FROM mcr.microsoft.com/playwright:v1.65.0-noble AS browser-tests
+# Firefox runs no audio graph without an output. PulseAudio offers a silent one.
+RUN apt-get update && apt-get install -y --no-install-recommends pulseaudio && rm -rf /var/lib/apt/lists/*
+COPY --from=web-tools /app /app
+WORKDIR /app/apps/e2e
+ENTRYPOINT ["sh", "-c", "pulseaudio --start --exit-idle-time=-1 2>/dev/null; exec \"$@\"", "--"]
 
 FROM ghcr.io/astral-sh/uv:0.9.30-python3.13-bookworm-slim AS python-base
 ENV UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/venv UV_PYTHON_DOWNLOADS=never \

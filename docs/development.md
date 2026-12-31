@@ -41,6 +41,7 @@ Without Make, run the Docker commands listed for each target in the [Makefile](.
 | `make format` | Apply formatting |
 | `make typecheck` | Check static types and generated API types |
 | `make types` | Regenerate the OpenAPI document and TypeScript types after an API change |
+| `make -j3 e2e` | Run the [browser tests](testing.md#browser-tests) in three browsers |
 | `make check` | Run format check, lint, typecheck, tests and builds |
 | `make clean` | Remove containers and images built here. Preserves the data volumes. |
 

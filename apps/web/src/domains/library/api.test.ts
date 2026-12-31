@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { type Entry, watchLibrary } from "./api";
+import { watchLibrary } from "./api";
+import type { Entry } from "./domain/entry";
 import { entry, FakeEventSource } from "./fakes";
 
 let entries: Entry[];

@@ -1,15 +1,92 @@
-/* Plain and readable until the jukebox design (#41). */
+/* A jukebox from around 2001: chrome, lit edges and translucent plastic. */
 :root {
+  --night: #0b0620;
+  --panel: rgb(70 60 140 / 32%);
+  --text: #f4f1ff;
+  --soft: #c3bbe8;
+  --lit: #3df5ff;
+  --hot: #ff4fd8;
+  --chrome: linear-gradient(180deg, #fdfdff, #a9b0c8 38%, #5c6480 52%, #c9cfe2 78%, #eef1fa);
+
   color-scheme: dark;
+  color: var(--text);
+  background: var(--night);
+  accent-color: var(--hot);
   font:
-    1.125rem/1.5 system-ui,
+    clamp(1rem, 0.7rem + 0.55vw, 1.5rem) / 1.45 "Trebuchet MS",
+    "Segoe UI",
+    system-ui,
     sans-serif;
 }
 
-main {
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: 1rem;
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(60rem 30rem at 15% -10%, rgb(255 79 216 / 35%), transparent),
+    radial-gradient(60rem 34rem at 90% 0%, rgb(61 245 255 / 25%), transparent),
+    linear-gradient(180deg, #1a0f45, var(--night) 60%);
+  background-attachment: fixed;
+}
+
+h1,
+h2,
+p {
+  margin-block: 0.5rem;
+}
+
+h1 {
+  font-size: 1.6rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+.hidden {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+/* Controls */
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0.45rem 1.1rem;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 2rem;
+  background: linear-gradient(180deg, rgb(255 255 255 / 30%), rgb(120 100 220 / 35%) 50%, #2a1c6b);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.danger {
+  background: linear-gradient(180deg, #ff9d9d, #b3203f 55%, #6d0f26);
+}
+
+:focus-visible {
+  outline: 3px solid var(--lit);
+  outline-offset: 3px;
+  box-shadow:
+    0 0 0 6px rgb(61 245 255 / 25%),
+    0 0 1.6rem var(--lit);
 }
 
 label {
@@ -17,47 +94,311 @@ label {
   margin-block: 0.75rem;
 }
 
-input {
+input:not([type="range"], [type="checkbox"]),
+select {
   display: block;
-  box-sizing: border-box;
   width: 100%;
+  padding: 0.5rem 0.8rem;
+  border: 2px solid rgb(255 255 255 / 30%);
+  border-radius: 0.7rem;
+  background: rgb(10 5 40 / 80%);
 }
 
-input,
-button {
-  font: inherit;
-  padding: 0.5rem;
+::placeholder {
+  color: var(--soft);
+}
+
+meter,
+progress {
+  width: 100%;
 }
 
 .actions {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 0.75rem;
 }
 
-ul {
-  padding: 0;
+[role="alert"] {
+  padding: 0.5rem 1rem;
+  border: 2px solid #ffb347;
+  border-radius: 0.7rem;
+  background: rgb(90 45 0 / 70%);
 }
 
-li {
-  display: grid;
-  gap: 0.25rem;
-  padding: 0.75rem;
-  border-top: 1px solid;
+.panel,
+dialog {
+  padding: 1rem 1.5rem;
+  border: 2px solid rgb(255 255 255 / 25%);
+  border-radius: 1.2rem;
+  background: var(--panel);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%);
+}
+
+.panel {
+  max-width: 60rem;
+  margin: 1rem auto;
+}
+
+dialog {
+  width: min(48rem, 92vw);
+  color: inherit;
+  background: #1d1250;
   overflow-wrap: anywhere;
 }
 
-li button {
-  justify-self: start;
+dialog::backdrop {
+  background: rgb(5 0 20 / 75%);
 }
 
-:focus-visible,
-li:focus {
-  outline: 3px solid;
-  outline-offset: 2px;
+/* Cabinet and menu */
+
+.cabinet {
+  max-width: 110rem;
+  margin: 0 auto;
+  padding: 1rem clamp(1rem, 3vw, 3rem) 3rem;
 }
+
+.cabinet > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 2rem;
+  padding: 0.4rem 1.6rem;
+  border-radius: 3rem;
+  color: #170c3d;
+  background: var(--chrome);
+  box-shadow:
+    0 0 0 3px rgb(255 79 216 / 55%),
+    0 0 2.5rem rgb(255 79 216 / 45%);
+}
+
+.cabinet > header button {
+  margin-inline-start: auto;
+  color: var(--text);
+  background: #2a1c6b;
+}
+
+.cabinet > header :focus-visible {
+  outline-color: #170c3d;
+}
+
+.logo {
+  margin: 0;
+  font-size: 2rem;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+}
+
+.logo span {
+  color: #a3127f;
+}
+
+.menu {
+  display: grid;
+  gap: 1.5rem;
+  width: min(46rem, 100%);
+  margin: 10vh auto 0;
+}
+
+.menu button {
+  display: grid;
+  padding: 1.1rem 2.2rem;
+  text-align: start;
+  transition: transform 150ms;
+}
+
+.menu button:focus {
+  transform: scale(1.03);
+}
+
+.menu strong {
+  font-size: 1.7rem;
+}
+
+/* Song grid */
+
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(12rem, 30rem) minmax(9rem, 14rem) auto;
+  align-items: end;
+  justify-content: start;
+  gap: 1.5rem;
+  margin-block: 0.75rem;
+}
+
+.toolbar button {
+  margin-block: 0.75rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 1.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid li {
+  display: grid;
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  align-content: start;
+  gap: 0.15rem;
+  padding: 0.8rem;
+  border-radius: 1.2rem;
+  text-align: start;
+  background: linear-gradient(160deg, rgb(255 255 255 / 22%), var(--panel) 35%);
+}
+
+.tile strong,
+.artist {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.tile strong {
+  font-size: 1.15em;
+  line-height: 1.25;
+}
+
+.artist {
+  color: var(--soft);
+}
+
+.state {
+  align-self: end;
+}
+
+.state[data-status="failed"] {
+  color: #ffc07a;
+}
+
+.cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  margin-block-end: 0.5rem;
+}
+
+.sleeve {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.6rem;
+  background: linear-gradient(135deg, hsl(var(--hue) 70% 42%), hsl(calc(var(--hue) + 70) 75% 22%));
+  box-shadow: 0 0.3rem 0.8rem rgb(0 0 0 / 55%);
+  transition: transform 350ms;
+}
+
+.sleeve img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.initial {
+  font-size: 4rem;
+  font-weight: 900;
+}
+
+.disc {
+  position: absolute;
+  top: 4%;
+  right: 0;
+  height: 92%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--night) 0 8%, #dfe4f5 9% 17%, transparent 18%),
+    conic-gradient(
+      hsl(var(--hue) 80% 80%),
+      #8f97b5,
+      hsl(calc(var(--hue) + 120) 85% 78%),
+      #dfe4f5,
+      hsl(calc(var(--hue) + 240) 85% 80%),
+      #8f97b5,
+      hsl(var(--hue) 80% 80%)
+    );
+  transition: transform 350ms;
+}
+
+/* The chosen record slides out of its sleeve and turns. */
+.tile:focus .sleeve {
+  transform: translateX(-7%) scale(0.96);
+}
+
+.tile:focus .disc {
+  transform: translateX(14%);
+  animation: turn 2.4s 350ms linear infinite;
+}
+
+@keyframes turn {
+  from {
+    transform: translateX(14%) rotate(0deg);
+  }
+
+  to {
+    transform: translateX(14%) rotate(360deg);
+  }
+}
+
+.preview {
+  position: absolute;
+  inset: 0.8rem 0.8rem auto;
+  aspect-ratio: 16 / 9;
+  transform: translateX(-7%) scale(0.96);
+}
+
+.preview video {
+  width: 100%;
+  height: 100%;
+  border-radius: 0.6rem;
+  background: black;
+  object-fit: cover;
+}
+
+.unfinished {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unfinished li {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.6rem;
+  border-top: 1px solid rgb(255 255 255 / 25%);
+  overflow-wrap: anywhere;
+}
+
+/* Round */
 
 main.round {
-  max-width: 100rem;
+  max-width: 120rem;
+  margin: 0 auto;
+  padding: 0.5rem 1.5rem;
+}
+
+main.round h1 {
+  overflow: hidden;
+  font-size: 1.3rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The video fills the stage. Lanes, lyrics and progress lie on top. */
@@ -65,7 +406,7 @@ main.round {
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto auto auto;
-  height: calc(100vh - 11rem);
+  height: calc(100vh - 8.5rem);
   min-height: 28rem;
   background: black;
 }
@@ -185,17 +526,6 @@ main.round {
 
 .results [data-winner="true"] {
   font-weight: bold;
-}
-
-select {
-  display: block;
-  width: 100%;
-  font: inherit;
-  padding: 0.5rem;
-}
-
-meter {
-  width: 100%;
 }
 
 .singers {

@@ -1,0 +1,50 @@
+# Browser tests with generated songs and without internet access. See docs/testing.md.
+services:
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  seed:
+    image: slopstar-python-tools
+    pull_policy: never
+    command: ["python", "apps/e2e/seed.py", "/data"]
+    volumes: ["data:/data"]
+
+  app:
+    image: slopstar-app
+    pull_policy: never
+    environment:
+      SLOPSTAR_DATA_DIR: /data
+      SLOPSTAR_REDIS_URL: redis://redis:6379/0
+    volumes: ["data:/data"]
+    depends_on:
+      redis: { condition: service_started }
+      seed: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=4)
+      interval: 1s
+      timeout: 5s
+      retries: 30
+
+  browser:
+    image: slopstar-browser-tests
+    pull_policy: never
+    command: ["node_modules/.bin/playwright", "test", "--project", "${BROWSER:-chromium}"]
+    # Browsers offer microphones on localhost only.
+    network_mode: service:app
+    shm_size: 1gb
+    init: true
+    volumes: ["./test-results/${BROWSER:-chromium}:/results"]
+    depends_on:
+      app: { condition: service_healthy }
+
+networks:
+  default:
+    internal: true
+
+volumes:
+  data:

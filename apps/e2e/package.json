@@ -1,0 +1,16 @@
+{
+  "name": "@slopstar/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.0",
+    "@slopstar/game-engine": "workspace:*",
+    "@types/node": "^24.0.0",
+    "typescript": "5.9.3"
+  }
+}

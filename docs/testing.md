@@ -14,7 +14,15 @@ Generate synthetic test tones with known pitch, level and duration. Include sile
 
 For the [hardware investigation](https://github.com/nslks/slopstar/issues/52), record computer, browser, interface, sample rate, device count, actual latency, drift, frame times and dropouts. Repeat idle and during processing. Mark untested cases explicitly. Track 60 FPS at 1080p as a target until a reference setup is measured.
 
-PR checks cover formatting, lint, types, unit, component, integration and architecture tests, domain coverage, frontend build and Docker builds. Record reproducible E2E and hardware evidence for relevant changes. Required checks must pass before merge. The [Check workflow](../.github/workflows/check.yml) runs `make check` and starts the built application. That includes the architecture checks. Domain coverage and E2E tests join it with [#20](https://github.com/nslks/slopstar/issues/20) and [#58](https://github.com/nslks/slopstar/issues/58).
+PR checks cover formatting, lint, types, unit, component, integration and architecture tests, domain coverage, frontend build and Docker builds. Record reproducible E2E and hardware evidence for relevant changes. Required checks must pass before merge. The [Check workflow](../.github/workflows/check.yml) runs `make check` and starts the built application. That includes the architecture checks. Domain coverage joins it with [#20](https://github.com/nslks/slopstar/issues/20).
+
+## Browser tests
+
+`make -j3 e2e` runs `apps/e2e` in Chromium, Firefox and WebKit side by side, `make e2e-firefox` in one of them. Each browser gets its own application with generated songs and no internet access. Screenshots, and traces of failures, land in `test-results`.
+
+Oscillators replace the microphones. They follow the melody of the playing song in tune, an octave lower, three semitones off, with a second quieter voice, or not at all. The signal passes through the same analysis and scoring as a real microphone. This shows that independent voices, gaps, octaves and interruptions are scored correctly. It says nothing about USB hardware, rooms or loudspeakers.
+
+The songs use VP9 and Opus, because the test browsers lack H.264 and AAC. Firefox needs a sound output to run any audio graph, so the test image offers a silent one.
 
 ## Desktop compatibility
 
