@@ -4,11 +4,14 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { Reading, Snapshot } from "../microphones";
+import type { Mix } from "../settings";
+import type { Cue } from "../sounds";
 import type { Singer } from "./domain/singers";
 import { Round } from "./Round";
 
 const microphones = {
   select: vi.fn(),
+  setVolume: vi.fn(),
   reconnect: vi.fn(),
   requestAccess: vi.fn(() => Promise.resolve()),
   level: () => 0.1,
@@ -42,11 +45,24 @@ const SONG: Song = {
   provenance: { pipelineVersion: 1, models: {} },
 };
 
+const onCue = vi.fn<(cue: Cue) => void>();
+const onMenu = vi.fn();
+let mix: Mix;
+
 const play = vi.fn<() => Promise<void>>();
 const pause = vi.fn<() => void>();
 
 beforeEach(() => {
   hear = null;
+  onCue.mockReset();
+  mix = { backing: 0.8, vocals: 0.2, microphones: [0.5, 0, 0.1, 0.1], effects: 0, menuMusic: 0 };
+  // jsdom knows the element but not its methods.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
   microphones.listen.mockImplementation((listener) => {
     hear = listener;
     return () => {
@@ -60,6 +76,8 @@ beforeEach(() => {
       { id: "usb2", label: "USB two" },
     ],
     inputs: { usb: "open" },
+    muted: [],
+    delay: 0.03,
   };
   vi.useFakeTimers();
   play.mockReset().mockResolvedValue();
@@ -84,7 +102,18 @@ afterEach(() => {
 async function open(onLeave = vi.fn(), initial = [SINGER]) {
   function Page() {
     const [singers, setSingers] = useState(initial);
-    return <Round entry={ENTRY} singers={singers} onSingers={setSingers} onLeave={onLeave} />;
+    return (
+      <Round
+        entry={ENTRY}
+        singers={singers}
+        mix={mix}
+        sound={<input aria-label="Volume" />}
+        onSingers={setSingers}
+        onCue={onCue}
+        onLeave={onLeave}
+        onMenu={onMenu}
+      />
+    );
   }
   const { container, rerender } = render(<Page />);
   await act(() => vi.advanceTimersByTimeAsync(0));
@@ -116,6 +145,7 @@ it("counts down, plays and shows the results", async () => {
   expect(play).toHaveBeenCalledTimes(3);
   fireEvent.ended(backing);
   expect(screen.getByRole("heading", { name: "Results" })).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Sing again" }));
   press("Sing again");
   expect(screen.getByRole("timer")).toBeTruthy();
 });
@@ -149,7 +179,7 @@ it("freezes at the position when paused and starts over on restart", async () =>
 it("leaves during the countdown without starting", async () => {
   const { onLeave } = await open();
   press("Start");
-  press("Back to the library");
+  press("Choose another song");
   expect(onLeave).toHaveBeenCalledOnce();
   await wait(5000);
   expect(play).not.toHaveBeenCalled();
@@ -162,7 +192,7 @@ it.each([
   vi.mocked(fetch).mockResolvedValue(response);
   const { onLeave } = await open();
   expect(screen.getByRole("alert").textContent).toBe("This song cannot be played.");
-  press("Back to the library");
+  press("Choose another song");
   expect(onLeave).toHaveBeenCalledOnce();
 });
 
@@ -202,7 +232,7 @@ it.each([
   ["missing", /No microphone was found/],
   ["unknown", /needs your permission/],
 ] as const)("offers a way out when access is %s", async (access, text) => {
-  snapshot = { access, devices: [], inputs: {} };
+  snapshot = { ...snapshot, access, devices: [], inputs: {} };
   await open();
   expect(screen.getByText(text)).toBeTruthy();
   expect(startButton().disabled).toBe(true);
@@ -305,4 +335,44 @@ it("does not offer to continue without the last singer", async () => {
   update({ ...snapshot, inputs: { usb: "open" } });
   press("Resume");
   expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+});
+
+it("plays cues for the countdown, golden notes and the end", async () => {
+  const golden = { ...SONG, notes: SONG.notes.map((note) => ({ ...note, golden: true })) };
+  vi.mocked(fetch).mockResolvedValue(Response.json(golden));
+  const { backing } = await open();
+  press("Start");
+  await wait(3000);
+  expect(onCue.mock.calls.flat()).toEqual(["countdown", "countdown", "countdown", "go"]);
+  sing(backing, 1, 60);
+  fireEvent.ended(backing);
+  expect(onCue.mock.calls.flat().slice(4)).toEqual(["golden", "victory"]);
+  press("Main menu");
+  expect(onMenu).toHaveBeenCalledOnce();
+});
+
+it("applies volumes at once and keeps the pause while the sound dialog is open", async () => {
+  const { backing, update } = await open();
+  expect(backing.volume).toBe(0.8);
+  expect(microphones.setVolume).toHaveBeenLastCalledWith("usb", 0.5);
+  press("Start");
+  await wait(3000);
+  press("Pause");
+  press("Sound");
+  mix = { ...mix, backing: 0.1, microphones: [0] };
+  update(snapshot);
+  expect(backing.volume).toBe(0.1);
+  expect(microphones.setVolume).toHaveBeenLastCalledWith("usb", 0);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.getByText("Paused")).toBeTruthy();
+  press("Close");
+  expect(screen.queryByLabelText("Volume")).toBeNull();
+  expect(screen.getByText("Paused")).toBeTruthy();
+});
+
+it("explains why a voice is no longer audible", async () => {
+  snapshot = { ...snapshot, muted: ["usb"] };
+  await open();
+  expect(screen.getByRole("alert").textContent).toMatch(/no longer play Ada.*Microphone 1/);
+  expect(screen.getByText(/about 30 ms late/)).toBeTruthy();
 });

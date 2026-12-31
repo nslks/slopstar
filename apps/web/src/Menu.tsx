@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
 
-export type Screen = "menu" | "play" | "library" | "add";
+export type Screen = "menu" | "play" | "library" | "add" | "settings";
 
 const ITEMS: { screen: Screen; label: string; hint: string }[] = [
   { screen: "play", label: "Play", hint: "Choose a song and sing" },
   { screen: "library", label: "Song library", hint: "Browse, correct and delete" },
   { screen: "add", label: "Add song", hint: "Prepare a YouTube video" },
+  { screen: "settings", label: "Settings", hint: "Volumes and sounds" },
 ];
 
 export function Menu({ onChoose }: { onChoose: (screen: Screen) => void }) {

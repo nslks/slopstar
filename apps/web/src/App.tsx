@@ -1,18 +1,20 @@
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 
 import { AddSong, type Entry, Library, SongGrid, useLibrary } from "./domains/library";
 import { addSinger, Round, type Singer, SongPreview } from "./domains/playing";
 import { useSession } from "./domains/session";
+import { mixOf, SoundPanel, useSound } from "./domains/settings";
+import { useSounds } from "./domains/sounds";
 import { Menu, type Screen } from "./Menu";
 import { useArrowKeys } from "./ui/arrowKeys";
+import { isDialogOpen } from "./ui/Dialog";
 import { useHealth } from "./useHealth";
-
-const preview = (videoId: string) => <SongPreview videoId={videoId} />;
 
 const TITLES: Record<Exclude<Screen, "menu">, string> = {
   play: "Choose a song",
   library: "Song library",
   add: "Add song",
+  settings: "Settings",
 };
 
 export function App() {
@@ -26,6 +28,18 @@ export function App() {
   const problem = useHealth();
   useArrowKeys();
 
+  const settings = useSound();
+  const mix = useMemo(() => mixOf(settings.sound), [settings.sound]);
+  const [previewing, setPreviewing] = useState(false);
+  const cue = useSounds({
+    effects: mix.effects,
+    menuMusic: mix.menuMusic,
+    music: control === "active" && !singing && !previewing,
+  });
+  const preview = (videoId: string) => (
+    <SongPreview videoId={videoId} volume={mix.backing} onPlaying={setPreviewing} />
+  );
+
   const open = useCallback((next: Screen) => {
     setFocused(null);
     setScreen(next);
@@ -37,6 +51,10 @@ export function App() {
   const leave = useCallback(() => {
     setSinging(null);
     setScreen("play");
+  }, []);
+  const leaveToMenu = useCallback(() => {
+    setSinging(null);
+    setScreen("menu");
   }, []);
 
   if (control === "busy") {
@@ -50,7 +68,18 @@ export function App() {
   }
 
   if (singing) {
-    return <Round entry={singing} singers={singers} onSingers={setSingers} onLeave={leave} />;
+    return (
+      <Round
+        entry={singing}
+        singers={singers}
+        mix={mix}
+        sound={<SoundPanel {...settings} />}
+        onSingers={setSingers}
+        onCue={cue}
+        onLeave={leave}
+        onMenu={leaveToMenu}
+      />
+    );
   }
 
   const notices = (
@@ -83,6 +112,11 @@ export function App() {
       {screen === "library" && (
         <Library entries={library.entries} focused={focused} preview={preview} onSing={sing} />
       )}
+      {screen === "settings" && (
+        <section className="panel">
+          <SoundPanel {...settings} />
+        </section>
+      )}
       {screen === "add" && (
         <AddSong
           entries={library.entries}
@@ -108,7 +142,7 @@ function Cabinet({ title, onBack, children }: CabinetProps) {
     if (!onBack) return;
     function onKeyDown(event: KeyboardEvent) {
       // An open dialog closes first.
-      if (event.key === "Escape" && !document.querySelector("dialog[open]")) onBack?.("menu");
+      if (event.key === "Escape" && !isDialogOpen()) onBack?.("menu");
     }
     window.addEventListener("keydown", onKeyDown);
     return () => {

@@ -5,9 +5,12 @@ import {
   type RoundEvent,
   type Song,
 } from "@slopstar/game-engine";
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useReducer, useRef, useState } from "react";
 
+import { Dialog, isDialogOpen } from "../../ui/Dialog";
 import { useMicrophones } from "../microphones";
+import type { Mix } from "../settings";
+import type { Cue } from "../sounds";
 import { mediaUrl } from "./api";
 import { Performance, Timeline } from "./domain/performance";
 import { obstacle, removeSinger, type Singer } from "./domain/singers";
@@ -29,7 +32,11 @@ interface Props {
   song: Song;
   singers: readonly Singer[];
   onSingers: (singers: Singer[]) => void;
+  mix: Mix;
+  sound: ReactNode;
+  onCue: (cue: Cue) => void;
   onLeave: () => void;
+  onMenu: () => void;
   onFailure: () => void;
 }
 
@@ -38,16 +45,19 @@ function sameView(a: LyricView, b: LyricView): boolean {
 }
 
 /** Run a round from the lobby to the results. */
-export function Stage({ song, singers, onSingers, onLeave, onFailure }: Props) {
+export function Stage({ song, singers, mix, sound, onSingers, onCue, ...props }: Props) {
+  const { onLeave, onMenu, onFailure } = props;
   const [phase, send] = useReducer(advance, "lobby");
   const [microphones, snapshot] = useMicrophones();
   const [seconds, setSeconds] = useState(COUNTDOWN);
   const [view, setView] = useState(() => lyricsAt(song.lines, 0));
+  const [mixing, setMixing] = useState(false);
   const [acts, setActs] = useState<readonly Act[]>([]);
   const backing = useRef<HTMLAudioElement>(null);
   const vocals = useRef<HTMLAudioElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const progress = useRef<HTMLProgressElement>(null);
+  const actions = useRef<HTMLDivElement>(null);
   const playback = useRef<Playback>(null);
   const position = useCallback(() => playback.current?.positionMs ?? 0, []);
 
@@ -69,8 +79,14 @@ export function Stage({ song, singers, onSingers, onLeave, onFailure }: Props) {
       vocals: vocals.current,
       video: video.current,
     });
-    playback.current.setVolume(1, 0.25);
   }, []);
+
+  useEffect(() => {
+    playback.current?.setVolume(mix.backing, mix.vocals);
+    for (const { slot, deviceId } of singers) {
+      if (deviceId) microphones.setVolume(deviceId, mix.microphones[slot] ?? 0);
+    }
+  }, [microphones, singers, mix]);
 
   /** Every round starts with fresh scores. */
   function begin(event: "start" | "restart") {
@@ -90,15 +106,21 @@ export function Stage({ song, singers, onSingers, onLeave, onFailure }: Props) {
     playback.current?.rewind();
     if (progress.current) progress.current.value = 0;
     let left = COUNTDOWN;
+    onCue("countdown");
     const timer = setInterval(() => {
       left -= 1;
       setSeconds(left);
+      onCue(left === 0 ? "go" : "countdown");
       if (left === 0) send("countdownEnded");
     }, 1000);
     return () => {
       clearInterval(timer);
     };
-  }, [phase]);
+  }, [phase, onCue]);
+
+  useEffect(() => {
+    if (phase === "results") onCue("victory");
+  }, [phase, onCue]);
 
   useEffect(() => {
     const player = playback.current;
@@ -129,18 +151,25 @@ export function Stage({ song, singers, onSingers, onLeave, onFailure }: Props) {
     for (const { performance } of acts) performance.continueFrom(player.positionMs);
     return microphones.listen((deviceId, { start, end, pitch }, now) => {
       timeline.align(player.positionMs, now * 1000);
-      const act = acts.find(({ singer }) => singer.deviceId === deviceId);
-      act?.performance.hear({
+      const performance = acts.find(({ singer }) => singer.deviceId === deviceId)?.performance;
+      const golden = performance?.scorer.score.goldenHit;
+      performance?.hear({
         startMs: timeline.positionAt(start * 1000),
         endMs: timeline.positionAt(end * 1000),
         pitch,
       });
+      if (performance?.scorer.score.goldenHit !== golden) onCue("golden");
     });
-  }, [phase, acts, microphones]);
+  }, [phase, acts, microphones, onCue]);
 
   useEffect(() => {
     if (phase === "playing" && interrupted) send("pause");
   }, [phase, interrupted]);
+
+  useEffect(() => {
+    // The pressed button may be gone. The first action is always the one that goes on.
+    if (phase !== "lobby") actions.current?.querySelector("button")?.focus();
+  }, [phase]);
 
   useEffect(() => {
     if (phase === "left") onLeave();
@@ -148,7 +177,8 @@ export function Stage({ song, singers, onSingers, onLeave, onFailure }: Props) {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
+      // An open dialog closes first and keeps the pause.
+      if (event.key !== "Escape" || isDialogOpen()) return;
       if (phase !== "paused") send("pause");
       else if (missing === null) send("resume");
     }
@@ -230,8 +260,32 @@ export function Stage({ song, singers, onSingers, onLeave, onFailure }: Props) {
             )}
           </div>
         ))}
+      {singers
+        .filter(({ deviceId }) => deviceId !== null && snapshot.muted.includes(deviceId))
+        .map(({ slot, name }) => (
+          <p key={slot} role="alert">
+            The speakers no longer play {name}, because the microphone whistled. The points still
+            count. Turn Microphone {slot + 1} down to hear it again.
+          </p>
+        ))}
       {phase === "results" && <Results acts={acts} />}
-      <div className="actions">
+      {mixing && (
+        <Dialog
+          title="Sound"
+          onClose={() => {
+            setMixing(false);
+          }}
+        >
+          {sound}
+          <Action
+            label="Close"
+            onClick={() => {
+              setMixing(false);
+            }}
+          />
+        </Dialog>
+      )}
+      <div className="actions" ref={actions}>
         {phase === "lobby" && (
           <Action
             label="Start"
@@ -254,7 +308,16 @@ export function Stage({ song, singers, onSingers, onLeave, onFailure }: Props) {
             }}
           />
         )}
-        <Send label="Back to the library" event="leave" send={send} />
+        {(phase === "lobby" || phase === "paused") && (
+          <Action
+            label="Sound"
+            onClick={() => {
+              setMixing(true);
+            }}
+          />
+        )}
+        <Send label="Choose another song" event="leave" send={send} />
+        {phase === "results" && <Action label="Main menu" onClick={onMenu} />}
       </div>
     </>
   );

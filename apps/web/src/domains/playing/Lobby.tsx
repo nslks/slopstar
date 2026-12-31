@@ -124,6 +124,12 @@ export function Lobby({ singers, onChange, microphones, snapshot }: Props) {
           );
         })}
       </ul>
+      {snapshot.delay !== null && (
+        <p>
+          You hear yourself about {Math.round(snapshot.delay * 1000)} ms late. The points take this
+          into account.
+        </p>
+      )}
       {singers.length < MAX_SINGERS && (
         <button
           type="button"

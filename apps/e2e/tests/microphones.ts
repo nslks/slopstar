@@ -7,6 +7,8 @@ export const VOICES = {
   octave: { semitones: -12, noise: 0 },
   // A second, quieter voice from another singer reaches this microphone.
   crosstalk: { semitones: 0, noise: 0.1 },
+  // Speakers feed this microphone with a loud steady tone.
+  howl: { semitones: 0, noise: 0, steady: true },
   off: { semitones: 3, noise: 0 },
   silent: null,
 } as const;
@@ -26,7 +28,10 @@ export async function installMicrophones(page: Page, videoId: string): Promise<v
       let context: AudioContext | undefined;
       let notes: Note[] = [];
 
-      function sing(voice: { semitones: number; noise: number }, output: AudioNode) {
+      function sing(
+        voice: { semitones: number; noise: number; steady?: boolean },
+        output: AudioNode,
+      ) {
         if (!context) return;
         const [own, other, level, otherLevel] = [
           context.createOscillator(),
@@ -51,7 +56,7 @@ export async function installMicrophones(page: Page, videoId: string): Promise<v
             own.frequency.setValueAtTime(hertz, context.currentTime);
             other.frequency.setValueAtTime(hertz * 1.33, context.currentTime);
           }
-          level.gain.setTargetAtTime(note ? 0.4 : 0, context.currentTime, 0.005);
+          level.gain.setTargetAtTime(note || voice.steady ? 0.4 : 0, context.currentTime, 0.005);
           otherLevel.gain.setTargetAtTime(note ? voice.noise : 0, context.currentTime, 0.005);
         }, 10);
       }

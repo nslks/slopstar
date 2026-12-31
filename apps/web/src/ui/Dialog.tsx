@@ -6,6 +6,10 @@ interface Props {
   children: ReactNode;
 }
 
+export function isDialogOpen(): boolean {
+  return document.querySelector("dialog[open]") !== null;
+}
+
 /** The browser keeps the focus inside, closes on Escape and restores the focus afterwards. */
 export function Dialog({ title, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);

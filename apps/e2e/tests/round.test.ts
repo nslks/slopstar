@@ -34,13 +34,18 @@ async function results(page: Page) {
 
 test("four singers score independently", async ({ page }) => {
   await openLobby(page, ["silent", "off", "octave", "perfect"]);
+  await page.screenshot({ path: "/results/lobby.png" });
   await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.waitForTimeout(5000);
+  await page.screenshot({ path: "/results/lanes.png" });
   const places = await results(page);
   const points: Partial<Record<string, number>> = Object.fromEntries(
     places.map(({ name, points }) => [name, points]),
   );
   console.log(`points of ${String(POSSIBLE)}: ${JSON.stringify(points)}`);
   // Pitch detection needs a moment at the start of each tone.
+  await page.screenshot({ path: "/results/results.png" });
   expect(points.perfect).toBeGreaterThan(POSSIBLE * 0.75);
   expect(points.perfect).toBeLessThanOrEqual(POSSIBLE);
   expect(points.octave).toBeGreaterThan(POSSIBLE * 0.75);
@@ -99,4 +104,41 @@ test("explains refused microphones", async ({ page }) => {
   await page.getByRole("button", { name: SONG }).click();
   await page.getByRole("button", { name: "Allow microphones" }).click();
   await expect(page.getByRole("status")).toHaveText(/browser blocks microphones/);
+});
+
+test("a howling microphone leaves the speakers", async ({ page }) => {
+  await openLobby(page, ["howl", "silent"]);
+  await expect(page.getByRole("alert")).toHaveText(/no longer play howl/);
+  await page.getByRole("button", { name: "Sound" }).click();
+  await page.getByLabel("Microphone 1").fill("20");
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("volumes change during a pause and survive a reload", async ({ page }) => {
+  await openLobby(page, ["perfect"]);
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Sound" }).focus();
+  await page.keyboard.press("Enter");
+  const music = page.getByLabel("Music", { exact: true });
+  await music.focus();
+  const before = Number(await music.inputValue());
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  const volume = () => page.evaluate(() => document.querySelector("audio")?.volume);
+  expect(await volume()).toBeCloseTo((before - 10) / 100);
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByLabel("Original singer")).toBeFocused();
+  await page.screenshot({ path: "/results/sound.png" });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveText("Paused");
+  await expect(page.getByRole("button", { name: "Sound" })).toBeFocused();
+
+  await page.waitForTimeout(500);
+  await page.reload();
+  await page.getByRole("button", { name: /^Settings/ }).click();
+  await expect(music).toHaveValue(String(before - 10));
 });

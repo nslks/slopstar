@@ -12,6 +12,12 @@ class FakeTrack {
 
 class FakeNode {
   static instances: FakeNode[] = [];
+  gain = {
+    value: 0,
+    setTargetAtTime: (value: number) => {
+      this.gain.value = value;
+    },
+  };
   port: { onmessage: ((event: { data: unknown }) => void) | null } = { onmessage: null };
   constructor() {
     FakeNode.instances.push(this);
@@ -28,6 +34,9 @@ class FakeContext {
   destination = {};
   audioWorklet = { addModule };
   createMediaStreamSource = () => new FakeNode();
+  baseLatency = 0.005;
+  outputLatency = 0.02;
+  createGain = () => new FakeNode();
   resume = () => Promise.resolve();
   close = closeContext;
 }
@@ -53,6 +62,7 @@ beforeEach(() => {
   enumerateDevices.mockReset().mockResolvedValue([input("a"), input("b")]);
   vi.stubGlobal("AudioContext", FakeContext);
   vi.stubGlobal("AudioWorkletNode", FakeNode);
+  vi.stubGlobal("DynamicsCompressorNode", FakeNode);
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia, enumerateDevices } });
 });
 
@@ -175,4 +185,26 @@ it("can start again after the analysis failed to load", async () => {
   await vi.waitFor(() => {
     expect(microphones.snapshot().inputs).toEqual({ a: "open" });
   });
+});
+
+it("plays voices with their own volume and mutes one that howls", async () => {
+  const microphones = await opened("a", "b");
+  microphones.setVolume("a", 0.5);
+  microphones.setVolume("b", 0.3);
+  const monitors = () => FakeNode.instances.map(({ gain }) => gain.value).filter(Boolean);
+  expect(monitors()).toEqual([0.5, 0.3]);
+  expect(microphones.snapshot().delay).toBeCloseTo(0.035);
+
+  const howling = FakeNode.instances.find(({ port }) => port.onmessage !== null);
+  for (let start = 0; start < 3; start += 0.01) {
+    howling?.port.onmessage?.({ data: { start, end: start + 0.01, pitch: 80, level: 0.6 } });
+  }
+  expect(microphones.snapshot().muted).toEqual(["a"]);
+  expect(monitors()).toEqual([0.3]);
+  // Applying the same volume again changes nothing, a new one ends the mute.
+  microphones.setVolume("a", 0.5);
+  expect(microphones.snapshot().muted).toEqual(["a"]);
+  microphones.setVolume("a", 0.2);
+  expect(microphones.snapshot().muted).toEqual([]);
+  expect(monitors()).toEqual([0.2, 0.3]);
 });

@@ -508,6 +508,12 @@ main.round h1 {
   background: none;
 }
 
+.results {
+  padding: 1rem 1.5rem;
+  border-radius: 1.2rem;
+  background: var(--panel);
+}
+
 .results table {
   width: 100%;
   font-size: 1.5rem;
@@ -532,10 +538,16 @@ main.round h1 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: 1rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
 }
 
 .singers li {
-  border: 2px solid var(--singer);
+  padding: 0.5rem 1.2rem;
+  border: 3px solid var(--singer);
+  border-radius: 1.2rem;
+  background: var(--panel);
 }
 
 [data-slot="0"] {
@@ -552,4 +564,30 @@ main.round h1 {
 
 [data-slot="3"] {
   --singer: #ffd23f;
+}
+
+/* Sound */
+
+.sound label:not(.switch) {
+  display: grid;
+  grid-template-columns: 11em 1fr 3.5em;
+  align-items: center;
+  gap: 1rem;
+  margin-block: 0.4rem;
+}
+
+.sound input[type="range"] {
+  height: 1.6rem;
+}
+
+.percent {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.switch input {
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-inline-end: 0.6rem;
+  vertical-align: middle;
 }

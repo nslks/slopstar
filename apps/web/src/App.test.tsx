@@ -27,10 +27,21 @@ vi.mock("./domains/library", () => ({
     </button>
   ),
 }));
+vi.mock("./domains/sounds", () => ({ useSounds: () => vi.fn() }));
+vi.mock("./domains/settings", () => ({
+  useSound: () => ({ sound: {} }),
+  mixOf: () => ({}),
+  SoundPanel: () => <p>Volumes</p>,
+}));
 vi.mock("./domains/playing", () => ({
   addSinger: () => [],
   SongPreview: () => null,
-  Round: ({ onLeave }: { onLeave: () => void }) => <button onClick={onLeave}>Leave</button>,
+  Round: ({ onLeave, onMenu }: { onLeave: () => void; onMenu: () => void }) => (
+    <>
+      <button onClick={onLeave}>Leave</button>
+      <button onClick={onMenu}>Menu</button>
+    </>
+  ),
 }));
 
 beforeEach(() => {
@@ -101,4 +112,9 @@ it("returns to the song choice after a round", () => {
   click("Song");
   click("Leave");
   expect(screen.getByRole("heading", { name: "Choose a song" })).toBeTruthy();
+  click("Song");
+  click("Menu");
+  expect(screen.getByRole("navigation")).toBeTruthy();
+  click(/^Settings/);
+  expect(screen.getByText("Volumes")).toBeTruthy();
 });

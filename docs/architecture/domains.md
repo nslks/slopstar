@@ -4,7 +4,8 @@
 | --- | --- | --- |
 | Library | Song identity, duplicate rules, editable metadata, deletion | Catalog views and playable references |
 | Processing | Stage execution, retries, provenance and validation | Progress and validated artifact references |
-| Settings | Persistent volume preferences | Validated values and changes |
+| Settings | Persistent volume preferences | Validated values, changes and the resulting mix |
+| Sounds | Interface cues and menu music | Playing a cue, switching the music |
 | Session | Single controlling client and recovery | Acquisition, release and busy state |
 | Gameplay | Players, assignments, round transitions and clock | Events and render snapshots |
 | Scoring | Timing, difficulty, pitch comparison and bonuses | Per-player feedback and transient results |
