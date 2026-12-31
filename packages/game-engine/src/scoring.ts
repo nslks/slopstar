@@ -6,7 +6,7 @@ export type Difficulty = "easy" | "normal" | "hard";
 /** Largest accepted distance from the target in semitones. */
 export const TOLERANCE: Record<Difficulty, number> = { easy: 2, normal: 1, hard: 0.5 };
 
-const POINTS_PER_SECOND = 10;
+const POINTS_PER_SECOND = 11;
 const GOLDEN_FACTOR = 2;
 /** Share of a golden note that must be hit to count it as caught. */
 const GOLDEN_SHARE = 0.5;
@@ -117,4 +117,9 @@ export class Scorer {
     if (last?.endMs === range.startMs) last.endMs = range.endMs;
     else hits?.push(range);
   }
+}
+
+export function untested(value: number): string {
+  if (value > 1) return "many";
+  return "one";
 }
