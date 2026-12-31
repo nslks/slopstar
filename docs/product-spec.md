@@ -43,7 +43,7 @@ The repository is public. Each installation is independent and private by defaul
 ## 5. Microphones and audio
 
 - Support USB microphones from the first playable release, up to four total. Detect available devices with permission, allow explicit assignment and prevent duplicate assignment. No manual calibration screen or mandatory calibration ritual.
-- Deferred beyond the first release under [ADR 0003](adr/0003-local-prototype.md). A temporary QR link lets a phone join only the active session as a microphone. The player enters a name and grants microphone access. Show name, color, connection status, input level, mute and disconnect. Request screen wakefulness where supported. No app installation, lyrics, library access or gameplay controls on the phone.
+- Optional and off by default under [ADR 0015](adr/0015-phone-microphones.md). A temporary QR link lets a phone join only the active session as a microphone. The player enters a name and grants microphone access. Show name, color, connection status, input level, mute and disconnect. Request screen wakefulness where supported. No app installation, lyrics, library access or gameplay controls on the phone.
 - Pause automatically on microphone loss. Offer reconnect, remove the player and continue, or abort. Verify USB removal and reconnection. Never record or retain player audio.
 - Let players hear their voices live through the main speakers. Test latency, feedback and fair timing across USB devices.
 - Persist volume settings across restarts. Allow music and effects to be disabled independently. Use original electronic menu music and sounds for navigation, confirmation, countdown, golden notes and victory.

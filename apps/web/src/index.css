@@ -591,3 +591,18 @@ main.round h1 {
   margin-inline-end: 0.6rem;
   vertical-align: middle;
 }
+
+/* Phones */
+
+.qr {
+  display: block;
+  width: min(24rem, 45vh);
+  margin: 0 auto;
+  border-radius: 1rem;
+}
+
+.url {
+  font-family: monospace;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

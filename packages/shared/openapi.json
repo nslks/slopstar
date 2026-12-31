@@ -649,6 +649,186 @@
           }
         }
       }
+    },
+    "/api/phones": {
+      "get": {
+        "tags": [
+          "phones"
+        ],
+        "summary": "Access",
+        "operationId": "readPhoneAccess",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneAccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/phones/invitation": {
+      "post": {
+        "tags": [
+          "phones"
+        ],
+        "summary": "Invite",
+        "operationId": "invitePhones",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneProblem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "phones"
+        ],
+        "summary": "Withdraw",
+        "operationId": "withdrawInvitation",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/phones/offers/take": {
+      "post": {
+        "tags": [
+          "phones"
+        ],
+        "summary": "Offers",
+        "description": "Return new offers once.",
+        "operationId": "takePhoneOffers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PhoneOffer"
+                  },
+                  "type": "array",
+                  "title": "Response Takephoneoffers"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/phones/guests/{guest_id}/answer": {
+      "put": {
+        "tags": [
+          "phones"
+        ],
+        "summary": "Answer",
+        "operationId": "answerPhone",
+        "parameters": [
+          {
+            "name": "guest_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Guest Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneProblem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/phones/guests/{guest_id}": {
+      "delete": {
+        "tags": [
+          "phones"
+        ],
+        "summary": "Dismiss",
+        "operationId": "dismissPhone",
+        "parameters": [
+          {
+            "name": "guest_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Guest Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -798,6 +978,31 @@
         "title": "Health",
         "description": "Availability of the services behind the application."
       },
+      "Invitation": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "qrCode": {
+            "type": "string",
+            "title": "Qrcode",
+            "description": "Picture of the URL as a data URI"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url",
+          "qrCode",
+          "seconds"
+        ],
+        "title": "Invitation"
+      },
       "Line": {
         "properties": {
           "syllables": {
@@ -939,6 +1144,74 @@
           "golden"
         ],
         "title": "Note"
+      },
+      "PhoneAccess": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "available"
+        ],
+        "title": "PhoneAccess",
+        "description": "Whether the optional service for phones is running."
+      },
+      "PhoneAnswer": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "description"
+        ],
+        "title": "PhoneAnswer"
+      },
+      "PhoneOffer": {
+        "properties": {
+          "guestId": {
+            "type": "string",
+            "title": "Guestid"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "guestId",
+          "description"
+        ],
+        "title": "PhoneOffer"
+      },
+      "PhoneProblem": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "enum": [
+              "phones_unavailable",
+              "invalid_guest"
+            ],
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "PhoneProblem"
       },
       "Preview": {
         "properties": {

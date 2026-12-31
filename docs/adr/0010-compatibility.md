@@ -18,4 +18,4 @@ A single-engine launch would reduce test effort but defer compatibility risks. A
 
 ## Verification
 
-Record engine and browser versions, device counts and observed limitations. Verify reproducibility on a clean checkout. Keep untested combinations visible. Phone input remains deferred under [ADR 0003](0003-local-prototype.md).
+Record engine and browser versions, device counts and observed limitations. Verify reproducibility on a clean checkout. Keep untested combinations visible. Phone input is optional under [ADR 0015](0015-phone-microphones.md).

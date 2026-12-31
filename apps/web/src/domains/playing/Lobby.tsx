@@ -2,14 +2,7 @@ import type { Difficulty } from "@slopstar/game-engine";
 import { useEffect, useRef } from "react";
 
 import type { Microphones, Snapshot } from "../microphones";
-import {
-  addSinger,
-  changeSinger,
-  isTaken,
-  MAX_SINGERS,
-  removeSinger,
-  type Singer,
-} from "./domain/singers";
+import { addSinger, changeSinger, isTaken, MAX_SINGERS, type Singer } from "./domain/singers";
 
 export const DIFFICULTIES: Record<Difficulty, string> = {
   easy: "Easy",
@@ -27,24 +20,26 @@ const ACCESS: Record<Snapshot["access"], string | null> = {
 interface Props {
   singers: readonly Singer[];
   onChange: (singers: Singer[]) => void;
+  onRemove: (singer: Singer) => void;
   microphones: Microphones;
   snapshot: Snapshot;
 }
 
-export function Lobby({ singers, onChange, microphones, snapshot }: Props) {
+export function Lobby({ singers, onChange, onRemove, microphones, snapshot }: Props) {
   const access = ACCESS[snapshot.access];
-  if (access) {
-    return (
-      <section aria-label="Microphones">
-        <p role="status">{access}</p>
-        <button type="button" onClick={() => void microphones.requestAccess()}>
-          Allow microphones
-        </button>
-      </section>
-    );
-  }
+  const permission = access && (
+    <section aria-label="Microphones">
+      <p role="status">{access}</p>
+      <button type="button" onClick={() => void microphones.requestAccess()}>
+        Allow microphones
+      </button>
+    </section>
+  );
+  // Phones work without permission for the microphones of this computer.
+  if (access && snapshot.devices.length === 0) return permission;
   return (
     <section aria-label="Singers">
+      {permission}
       <ul className="singers">
         {singers.map((singer) => {
           const { slot, deviceId } = singer;
@@ -114,7 +109,7 @@ export function Lobby({ singers, onChange, microphones, snapshot }: Props) {
                   type="button"
                   aria-label={`Remove ${singer.name}`}
                   onClick={() => {
-                    onChange(removeSinger(singers, slot));
+                    onRemove(singer);
                   }}
                 >
                   Remove

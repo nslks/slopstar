@@ -27,6 +27,7 @@ vi.mock("./domains/library", () => ({
     </button>
   ),
 }));
+vi.mock("./domains/phones", () => ({ usePhones: () => ({}), InvitePhones: () => null }));
 vi.mock("./domains/sounds", () => ({ useSounds: () => vi.fn() }));
 vi.mock("./domains/settings", () => ({
   useSound: () => ({ sound: {} }),

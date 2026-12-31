@@ -2,7 +2,7 @@
 
 A local browser karaoke game for private gatherings. Choose a song in a Y2K jukebox, connect up to four USB microphones and sing the same melody on one shared screen.
 
-The goal is to run the game and song preparation on one computer with Docker. The first release targets localhost without accounts. [Phone microphones are deferred](docs/adr/0003-local-prototype.md).
+The goal is to run the game and song preparation on one computer with Docker. The first release targets localhost without accounts. [Phones can join as microphones](docs/phones.md) as an optional experiment.
 
 **Early development.** One to four people can add songs, sing them with live feedback and see their results. No image is published yet. It has been tested with simulated microphones, but not yet with several real ones.
 

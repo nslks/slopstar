@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
+  build: { rolldownOptions: { input: ["index.html", "phone.html"] } },
   server: {
     host: "0.0.0.0",
     port: 4040,

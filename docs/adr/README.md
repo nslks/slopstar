@@ -18,5 +18,6 @@ Read the product specification and relevant accepted records before changing beh
 | [0012 — Prepare songs with Demucs, Whisper and SwiftF0](0012-preparation-models.md) | Accepted |
 | [0013 — Score hit time per note](0013-scoring.md) | Accepted |
 | [0014 — Hold the session with a lease in memory](0014-session-lease.md) | Accepted |
+| [0015 — Connect phones directly over an optional HTTPS page](0015-phone-microphones.md) | Accepted |
 
-Use sequential filenames such as `0015-short-title.md`. Include date, status, context, decision, alternatives, consequences, verification and related issues or sources. Link accepted decisions from affected documentation and issues. When a decision changes, add a new record and link both directions using the Superseded status. Keep historical reasoning intact. Track implementation progress in GitHub.
+Use sequential filenames such as `0016-short-title.md`. Include date, status, context, decision, alternatives, consequences, verification and related issues or sources. Link accepted decisions from affected documentation and issues. When a decision changes, add a new record and link both directions using the Superseded status. Keep historical reasoning intact. Track implementation progress in GitHub.

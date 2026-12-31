@@ -2,6 +2,7 @@ import type { Song } from "@slopstar/game-engine";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import type { Entry } from "../library";
+import type { Phones } from "../phones";
 import type { Mix } from "../settings";
 import type { Cue } from "../sounds";
 import { fetchSong } from "./api";
@@ -15,6 +16,9 @@ interface Props {
   mix: Mix;
   /** Controls for the volumes, shown in the lobby and during a pause. */
   sound: ReactNode;
+  phones: Phones;
+  /** Way to invite phones, shown in the lobby and during a pause. */
+  invitePhones: ReactNode;
   onCue: (cue: Cue) => void;
   onLeave: () => void;
   onMenu: () => void;

@@ -30,6 +30,29 @@ services:
       timeout: 5s
       retries: 30
 
+  phones:
+    image: slopstar-app
+    pull_policy: never
+    command: ["python", "-m", "slopstar_api.phone_server"]
+    environment:
+      SLOPSTAR_CERTIFICATE_DIR: /tmp/certificate
+      SLOPSTAR_PHONE_HOST: phones
+      SLOPSTAR_PHONE_PORT: 8443
+      SLOPSTAR_REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis: { condition: service_started }
+
+  # Browsers find their own address through the default route, which an internal network lacks.
+  # The network still leads nowhere.
+  route:
+    image: redis:8-alpine
+    command: ["ip", "route", "add", "default", "dev", "eth0"]
+    user: root
+    cap_add: [NET_ADMIN]
+    network_mode: service:app
+    depends_on:
+      app: { condition: service_healthy }
+
   browser:
     image: slopstar-browser-tests
     pull_policy: never
@@ -41,6 +64,8 @@ services:
     volumes: ["./test-results/${BROWSER:-chromium}:/results"]
     depends_on:
       app: { condition: service_healthy }
+      phones: { condition: service_started }
+      route: { condition: service_completed_successfully }
 
 networks:
   default:

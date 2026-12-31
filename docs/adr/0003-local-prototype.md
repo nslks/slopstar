@@ -1,6 +1,6 @@
 # ADR 0003 — Local Docker and USB first
 
-Accepted · 2026-12-30 · Supersedes the access and phone assumptions in [ADR 0001](0001-single-session.md).
+Accepted · 2026-12-30 · Supersedes the access and phone assumptions in [ADR 0001](0001-single-session.md). Extended by [ADR 0015](0015-phone-microphones.md) for optional phones.
 
 ## Context
 
