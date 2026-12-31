@@ -33,6 +33,13 @@ VERSIONS = {
     "pitch": {"name": "swift-f0", "version": "0.3.0"},
 }
 
+# Models whose output a model reads.
+INPUTS: dict[str, tuple[str, ...]] = {
+    "separate": (),
+    "transcribe": ("separate",),
+    "pitch": ("separate",),
+}
+
 
 def _threads() -> int:
     # Leave room for a running game on the same computer.

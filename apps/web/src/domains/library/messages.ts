@@ -17,6 +17,7 @@ const FAILURES: Record<string, string> = {
   network_error: "YouTube could not be reached.",
   source_too_long: "The video is longer than 20 minutes.",
   source_unavailable: "The video is private, removed, live or otherwise unavailable.",
+  storage_full: "Docker needs 6 GB of free space. Free some, then try again.",
 };
 
 export function describeStatus(entry: Entry): string {

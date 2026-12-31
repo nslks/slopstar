@@ -1,9 +1,60 @@
-# Local installation target
+# Local installation
 
-The first release targets a single computer with Docker Compose. No published image is available yet. Build and start from a checkout as described in [development](development.md). [ADR 0003](adr/0003-local-prototype.md) explains the scope.
+SlopStar runs on one computer with Docker Compose 2.24 or newer. [ADR 0003](adr/0003-local-prototype.md) explains the scope. Give Docker at least 4 GB of memory and 15 GB of space. Preparing a song is faster with more processor cores.
 
-1. Start the complete installation together. Keep the API, worker and storage private to the installation. Expose browser endpoints only on the host loopback interface.
-2. Open the game on localhost and grant USB microphone permission to the browser. Confirm a second device on the LAN cannot reach it. The application has no login, so use a trusted computer.
-3. Check internet access for YouTube. Test concurrent playback and local processing. Verify that recreating containers retains the library and settings and discards results and live audio.
+No image is published yet, so build from a checkout:
 
-Public hosting and phone pairing are outside the first release. Document recovery and rollback before distribution. Builds on main must never publish a release or deploy automatically.
+```sh
+git clone https://github.com/nslks/slopstar.git
+cd slopstar
+docker compose up --build --wait
+```
+
+Open <http://localhost:4040> on the same computer and allow microphones when you start a round. The first song also downloads about 2 GB of recognition models.
+
+Three services run. `app` serves the page and the API, `worker` prepares songs, and `redis` passes jobs between them. Startup needs no domain, login or remote service. Internet is needed to build, for the models and for adding songs.
+
+## Everyday tasks
+
+| Task | Command |
+| --- | --- |
+| Stop | `docker compose down` |
+| Start again | `docker compose up --wait` |
+| Update | `git pull`, then `docker compose up --build --wait` |
+| Show problems | `docker compose logs app worker` |
+| Use another port | `SLOPSTAR_PORT=4041 docker compose up --wait` |
+| Delete everything, including all songs | `docker compose down --volumes` |
+
+## Data
+
+Songs, volumes and models live in the Docker volume `slopstar_data`. They survive stopping, updating and recreating the containers. Results, names and voices are never stored, see [privacy and recovery](privacy.md).
+
+Back up and restore while SlopStar is stopped:
+
+```sh
+docker run --rm -v slopstar_data:/data -v "$PWD:/backup" alpine tar czf /backup/slopstar.tar.gz -C /data .
+docker run --rm -v slopstar_data:/data -v "$PWD:/backup" alpine tar xzf /backup/slopstar.tar.gz -C /data
+```
+
+An update can migrate the database, and older versions refuse a newer one. To go back, check out the old version and restore a backup from before the update.
+
+## A second installation
+
+Two installations on one computer need their own name and port. They share no data:
+
+```sh
+COMPOSE_PROJECT_NAME=slopstar-second SLOPSTAR_PORT=4041 docker compose up --build --wait
+```
+
+## Check that it is local
+
+`docker compose ps` must show `127.0.0.1:4040` as the only published port. Replace the address with the one of your computer in the network. The first command answers, the second one fails:
+
+```sh
+curl http://localhost:4040/api/health
+curl http://192.168.0.10:4040/api/health
+```
+
+Verified on 2026-12-31 on macOS with Apple Silicon and OrbStack. A second installation started empty, kept its volumes after its containers were recreated and left the first one untouched. The network address of the computer refused connections on both ports. This was tested on the computer itself, not from another device. Windows and Linux hosts are untested.
+
+Public hosting and phone microphones are outside the first release. Builds on main never publish a release or deploy.

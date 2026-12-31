@@ -40,6 +40,14 @@ test("four singers score independently", async ({ page }) => {
   await page.waitForTimeout(5000);
   await page.screenshot({ path: "/results/lanes.png" });
   const places = await results(page);
+  // Names and points exist in this page only.
+  const stored = await page.evaluate(async () => [
+    ...Object.keys(localStorage),
+    ...Object.keys(sessionStorage),
+    ...(await indexedDB.databases()).map(({ name }) => name),
+    document.cookie,
+  ]);
+  expect(stored.filter(Boolean)).toEqual([]);
   const points: Partial<Record<string, number>> = Object.fromEntries(
     places.map(({ name, points }) => [name, points]),
   );
@@ -113,6 +121,20 @@ test("a howling microphone leaves the speakers", async ({ page }) => {
   await page.getByLabel("Microphone 1").fill("20");
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+// `make e2e` searches the data folder and the log for this name afterwards.
+test("leaving a round discards everything about it", async ({ page }) => {
+  const sent: string[] = [];
+  page.on("request", (request) => sent.push(`${request.url()} ${request.postData() ?? ""}`));
+  await openLobby(page, ["perfect"]);
+  await page.getByLabel("Name", { exact: true }).fill("Secret Singer");
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByTestId("points")).not.toHaveText("0");
+  await page.getByRole("button", { name: "Choose another song" }).click();
+  await expect(page.getByRole("heading", { name: "Choose a song" })).toBeVisible();
+  expect(sent.length).toBeGreaterThan(0);
+  expect(sent.filter((request) => /secret/i.test(request))).toEqual([]);
 });
 
 test("volumes change during a pause and survive a reload", async ({ page }) => {
