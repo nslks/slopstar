@@ -376,3 +376,36 @@ it("explains why a voice is no longer audible", async () => {
   expect(screen.getByRole("alert").textContent).toMatch(/no longer play Ada.*Microphone 1/);
   expect(screen.getByText(/about 30 ms late/)).toBeTruthy();
 });
+
+it("keeps one timer and one listener over repeated pauses and restarts", async () => {
+  let listeners = 0;
+  microphones.listen.mockImplementation((listener) => {
+    hear = listener;
+    listeners += 1;
+    return () => {
+      listeners -= 1;
+    };
+  });
+  await open();
+  press("Start");
+  await wait(1500);
+  press("Choose another song");
+  cleanup();
+  await open();
+  press("Start");
+  await wait(3000);
+  for (let round = 0; round < 5; round += 1) {
+    press("Pause");
+    expect(listeners).toBe(0);
+    await wait(2000);
+    press("Resume");
+    expect(listeners).toBe(1);
+  }
+  for (let round = 0; round < 3; round += 1) {
+    onCue.mockReset();
+    press("Restart");
+    await wait(3000);
+    expect(onCue.mock.calls.flat()).toEqual(["countdown", "countdown", "countdown", "go"]);
+    expect(listeners).toBe(1);
+  }
+});

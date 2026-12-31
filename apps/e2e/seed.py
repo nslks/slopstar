@@ -22,6 +22,12 @@ NOTES = [
     for i, pitch in enumerate(PITCHES)
 ]
 WORDS = ["One", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+# Long lines in several scripts. The song ends without singing.
+LONG_LINES = (
+    "Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichenverleihungszeremonie",
+    "Ça commençait à être très élégant, señorita, où êtes-vous passée aujourd'hui",
+    "素晴らしい世界の歌をみんなで一緒に歌いましょう今夜は朝まで踊り続けよう",
+)
 SONGS = [
     ("scalescale1", "Test Scale", "The Oscillators", True),
     (
@@ -39,18 +45,27 @@ def ffmpeg(*arguments: str) -> None:
     subprocess.run(["ffmpeg", "-v", "error", "-y", *arguments], check=True)
 
 
-def document(video_id: str) -> SongDocument:
+def lines(video_id: str) -> list[dict[str, object]]:
+    if video_id == "longtitle-2":
+        return [
+            {"syllables": [{"text": f" {text}", "startMs": first, "endMs": first + 2400}]}
+            for first, text in zip((1000, 3500, 6000), LONG_LINES, strict=True)
+        ]
     syllables = [
         {"text": f" {word}", "startMs": note["startMs"], "endMs": note["endMs"]}
         for word, note in zip(WORDS, NOTES, strict=True)
     ]
+    return [{"syllables": syllables[i : i + 3]} for i in range(0, 9, 3)]
+
+
+def document(video_id: str) -> SongDocument:
     return SongDocument.model_validate(
         {
             "schemaVersion": 1,
             "videoId": video_id,
             "durationMs": DURATION_MS,
             "language": "en",
-            "lines": [{"syllables": syllables[i : i + 3]} for i in range(0, 9, 3)],
+            "lines": lines(video_id),
             "notes": NOTES,
             "media": {"video": "video.mp4", "backing": "backing.m4a", "vocals": "vocals.m4a"},
             "provenance": {

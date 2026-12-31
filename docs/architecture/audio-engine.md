@@ -28,7 +28,7 @@ Volumes multiply with the master volume and apply at once to the media elements,
 
 Each voice reaches the speakers through its own gain, directly from the input, so the analysis adds no delay. All voices share one limiter at -12 dB with a ratio of 20 to 1. It prevents distortion and keeps feedback from growing without limit. A tone above -12 dB that keeps its level and pitch for two seconds counts as feedback. The voice then leaves the speakers, the screen says so, and changing its volume brings it back. Points are not affected, because scoring reads the input before the gain.
 
-The lobby shows the delay between a voice and the speakers. It adds what the browser reports for the input, the audio graph and the output. Firefox and Safari report less than Chromium, so their figure can be too low. The real delay needs a measurement with a loopback cable and is open in [#52](https://github.com/nslks/slopstar/issues/52).
+The lobby shows the delay between a voice and the speakers. It adds what the browser reports for the input, the audio graph and the output. Firefox and Safari report less than Chromium, so their figure can be too low. The real delay needs a measurement with a loopback cable and is [still to be done](../testing.md#check-with-real-microphones).
 
 The context `sounds` computes all cues and the menu music from note tables in `score.ts`. They were written for SlopStar, use no samples and fall under the license of the repository. The music is computed once and repeats without a seam. It stops for previews and rounds. Browsers keep it silent until the first click or key.
 
@@ -53,4 +53,4 @@ The analysis uses clarity 0.5 and holds the last pitch for up to 100 ms while th
 | Clarity 0.7 without holding | 55% | 51% | 46% |
 | Clarity 0.5, holding 100 ms | 76% | 68% | 60% |
 
-After a correction in the preparation removed notes that spanned silence, the same settings reach 83%, 75% and 66%. The rest comes from effects and rap in this song and from notes that the preparation got wrong. Octaves are ignored in this comparison, as in scoring. Results on real microphones with music from speakers stay open in [#52](https://github.com/nslks/slopstar/issues/52).
+After a correction in the preparation removed notes that spanned silence, the same settings reach 83%, 75% and 66%. The rest comes from effects and rap in this song and from notes that the preparation got wrong. Octaves are ignored in this comparison, as in scoring. Results on real microphones with music from speakers [are still missing](../testing.md#check-with-real-microphones).

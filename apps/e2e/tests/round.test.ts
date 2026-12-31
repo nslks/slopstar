@@ -7,11 +7,11 @@ const SONG = "Sing Test Scale by The Oscillators";
 /** Points per second, nine notes of 900 ms and one of them golden. */
 const POSSIBLE = 10 * 0.9 * 10;
 
-async function openLobby(page: Page, voices: readonly Voice[]) {
+async function openLobby(page: Page, voices: readonly Voice[], song: string | RegExp = SONG) {
   await installMicrophones(page, "scalescale1");
   await page.goto("/");
   await page.getByRole("button", { name: /^Play/ }).click();
-  await page.getByRole("button", { name: SONG }).click();
+  await page.getByRole("button", { name: song }).click();
   await expect(page.getByRole("combobox", { name: "Microphone" })).toBeVisible();
   for (const [index, voice] of voices.entries()) {
     if (index > 0) await page.getByRole("button", { name: "Add singer" }).click();
@@ -19,6 +19,63 @@ async function openLobby(page: Page, voices: readonly Voice[]) {
     await page.getByRole("combobox", { name: "Microphone" }).nth(index).selectOption(voice);
   }
 }
+
+/** Every element lies inside the stage and shows its text without cutting it. */
+function overflowing(page: Page, selector: string) {
+  return page.locator(selector).evaluateAll((elements) => {
+    const stage = document.querySelector(".stage")?.getBoundingClientRect();
+    return elements
+      .filter((element) => {
+        const box = element.getBoundingClientRect();
+        return (
+          !stage ||
+          box.left < stage.left - 1 ||
+          box.right > stage.right + 1 ||
+          box.top < stage.top - 1 ||
+          box.bottom > stage.bottom + 1 ||
+          element.scrollWidth > element.clientWidth + 1
+        );
+      })
+      .map((element) => element.textContent);
+  });
+}
+
+test("one to four singers and long lyrics fit on the stage", async ({ page }) => {
+  const voices: Voice[] = ["silent", "off", "octave", "perfect"];
+  await openLobby(page, voices.slice(0, 1), /^Sing Ein außergewöhnlich/);
+  for (const [index, voice] of voices.entries()) {
+    if (index > 0) {
+      await page.getByRole("button", { name: "Add singer" }).click();
+      await page.getByRole("combobox", { name: "Microphone" }).nth(index).selectOption(voice);
+    }
+    await page.getByLabel("Name", { exact: true }).nth(index).fill("Maximilian-Alexander");
+    await page.getByRole("button", { name: "Start" }).click();
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect(page.locator(".lane")).toHaveCount(index + 1);
+    // One singer below the video, two on each side, four in pairs.
+    const middle = 1080 / 2;
+    const tops = await page
+      .locator(".lane")
+      .evaluateAll((lanes) => lanes.map((lane) => lane.getBoundingClientRect().top));
+    expect(tops.filter((top) => top < middle)).toHaveLength([0, 1, 2, 2][index] ?? 0);
+    for (const line of index === 3 ? [1500, 4000, 6500, 9500] : [1500]) {
+      await page.evaluate((seconds) => {
+        const backing = document.querySelector("audio");
+        if (backing) backing.currentTime = seconds;
+      }, line / 1000);
+      await page.waitForTimeout(300);
+      expect(await overflowing(page, ".lane, .lyrics, .lyrics p")).toEqual([]);
+      const name = `/results/stage-${String(index + 1)}-${String(line)}.png`;
+      await page.screenshot({ path: name });
+    }
+    // Leaving keeps names and microphones for the next round.
+    await page.getByRole("button", { name: "Choose another song" }).click();
+    await page.getByRole("button", { name: /^Sing Ein außergewöhnlich/ }).click();
+    await expect(page.getByLabel("Name", { exact: true })).toHaveCount(index + 1);
+    await expect(page.getByRole("combobox", { name: "Microphone" }).nth(index)).toHaveValue(voice);
+  }
+  await expect(page.getByRole("button", { name: "Add singer" })).toHaveCount(0);
+});
 
 async function results(page: Page) {
   await expect(page.getByRole("heading", { name: "Results" })).toBeVisible({ timeout: 30_000 });
