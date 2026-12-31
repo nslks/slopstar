@@ -1,4 +1,4 @@
-import type { Entry } from "./api";
+import type { Entry } from "./domain/entry";
 
 /** Test double, because jsdom has no EventSource. */
 export class FakeEventSource extends EventTarget {

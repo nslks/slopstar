@@ -1,76 +1,42 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 
-import { AddSong } from "./AddSong";
-import { type Entry, retryEntry, watchLibrary } from "./api";
-import { describeProblem, describeStatus } from "./messages";
+import type { Entry } from "./domain/entry";
+import { ManageSong } from "./ManageSong";
+import { SongGrid } from "./SongGrid";
 
-export function Library({ onSing }: { onSing: (entry: Entry) => void }) {
-  const [entries, setEntries] = useState<Entry[] | null>(null);
-  const [connected, setConnected] = useState(true);
-  const [problem, setProblem] = useState<string | null>(null);
-  const rows = useRef(new Map<string, HTMLLIElement>());
+interface Props {
+  entries: readonly Entry[] | null;
+  focused?: string | null;
+  onSing: (entry: Entry) => void;
+  preview: (videoId: string) => ReactNode;
+}
 
-  useEffect(() => watchLibrary({ onEntries: setEntries, onConnection: setConnected }), []);
-
-  function retry(videoId: string) {
-    setProblem(null);
-    retryEntry(videoId).catch((error: unknown) => {
-      setProblem(describeProblem(error));
-    });
-  }
-
+/** All songs in every state. Choosing one opens it for changes. */
+export function Library({ entries, focused, onSing, preview }: Props) {
+  const [managed, setManaged] = useState<string | null>(null);
+  const entry = entries?.find(({ videoId }) => videoId === managed);
   return (
     <>
-      <AddSong
-        onSelect={(videoId) => {
-          rows.current.get(videoId)?.focus();
+      <SongGrid
+        entries={entries}
+        action="Manage"
+        focused={focused ?? null}
+        // A dialog silences the preview behind it.
+        preview={(videoId) => (entry ? null : preview(videoId))}
+        onChoose={({ videoId }) => {
+          setManaged(videoId);
         }}
       />
-      <section aria-labelledby="library-heading">
-        <h2 id="library-heading">Library</h2>
-        {!connected && <p role="alert">Connection lost. Reconnecting…</p>}
-        {problem && <p role="alert">{problem}</p>}
-        {entries?.length === 0 && <p>No songs yet.</p>}
-        <ul>
-          {entries?.map((entry) => (
-            <li
-              key={entry.videoId}
-              tabIndex={-1}
-              ref={(row) => {
-                if (row) rows.current.set(entry.videoId, row);
-                else rows.current.delete(entry.videoId);
-              }}
-            >
-              <span>
-                <strong>{entry.title}</strong> · {entry.artist}
-              </span>
-              <span>{describeStatus(entry)}</span>
-              {entry.status === "ready" && (
-                <button
-                  type="button"
-                  aria-label={`Sing ${entry.title}`}
-                  onClick={() => {
-                    onSing(entry);
-                  }}
-                >
-                  Sing
-                </button>
-              )}
-              {entry.status === "failed" && (
-                <button
-                  type="button"
-                  aria-label={`Try ${entry.title} again`}
-                  onClick={() => {
-                    retry(entry.videoId);
-                  }}
-                >
-                  Try again
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+      {entry && (
+        <ManageSong
+          key={entry.videoId}
+          entry={entry}
+          onSing={onSing}
+          onClose={() => {
+            setManaged(null);
+          }}
+        />
+      )}
     </>
   );
 }

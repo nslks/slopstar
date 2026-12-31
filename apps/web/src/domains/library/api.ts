@@ -1,6 +1,6 @@
 import type { components } from "@slopstar/shared/api";
 
-export type Entry = components["schemas"]["Entry"];
+import type { Entry } from "./domain/entry";
 
 const RECONNECT_DELAY = 3000;
 
@@ -17,7 +17,7 @@ export function watchLibrary({ onEntries, onConnection }: LibraryListener): () =
   function connect() {
     source = new EventSource("/api/library/events");
     source.addEventListener("entries", (event: MessageEvent<string>) => {
-      onEntries(JSON.parse(event.data) as Entry[]);
+      onEntries(JSON.parse(event.data) as components["schemas"]["Entry"][]);
       onConnection(true);
     });
     source.addEventListener("error", () => {
@@ -44,13 +44,19 @@ export class LibraryError extends Error {
   }
 }
 
-async function post<T>(path: string, body?: object): Promise<{ status: number; data: T }> {
+type Method = "POST" | "PATCH" | "DELETE";
+
+async function send<T>(
+  method: Method,
+  path: string,
+  body?: object,
+): Promise<{ status: number; data: T }> {
   const response = await fetch(`/api/library/${path}`, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body ?? {}),
   });
-  const data: unknown = await response.json();
+  const data: unknown = response.status === 204 ? null : await response.json();
   if (!response.ok) {
     const detail = (data as { detail?: unknown }).detail;
     if (typeof detail === "string") throw new LibraryError(detail as ProblemCode);
@@ -60,7 +66,7 @@ async function post<T>(path: string, body?: object): Promise<{ status: number; d
 }
 
 export async function previewLink(url: string): Promise<Preview> {
-  return (await post<Preview>("preview", { url })).data;
+  return (await send<Preview>("POST", "preview", { url })).data;
 }
 
 export async function addEntry(
@@ -68,10 +74,18 @@ export async function addEntry(
   title: string,
   artist: string,
 ): Promise<{ entry: Entry; created: boolean }> {
-  const { status, data } = await post<Entry>("entries", { url, title, artist });
+  const { status, data } = await send<Entry>("POST", "entries", { url, title, artist });
   return { entry: data, created: status === 201 };
 }
 
 export async function retryEntry(videoId: string): Promise<void> {
-  await post<Entry>(`entries/${videoId}/retry`);
+  await send("POST", `entries/${videoId}/retry`);
+}
+
+export async function renameEntry(videoId: string, title: string, artist: string): Promise<void> {
+  await send("PATCH", `entries/${videoId}`, { title, artist });
+}
+
+export async function deleteEntry(videoId: string): Promise<void> {
+  await send("DELETE", `entries/${videoId}`);
 }

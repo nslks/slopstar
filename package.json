@@ -9,7 +9,7 @@
     "generate": "pnpm --filter @slopstar/shared generate",
     "lint": "eslint --max-warnings 0 . && depcruise apps packages",
     "test": "node --test tools/*.test.js && pnpm --filter @slopstar/game-engine --filter @slopstar/web test",
-    "typecheck": "pnpm --filter @slopstar/shared check:generated && pnpm --filter @slopstar/game-engine --filter @slopstar/web typecheck"
+    "typecheck": "pnpm --filter @slopstar/shared check:generated && pnpm --filter @slopstar/game-engine --filter @slopstar/web --filter @slopstar/e2e typecheck"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -1,19 +1,32 @@
 import { type SyntheticEvent, useLayoutEffect, useRef, useState } from "react";
 
-import { addEntry, type Entry, previewLink } from "./api";
-import { describeProblem } from "./messages";
+import { addEntry, previewLink } from "./api";
+import type { Entry } from "./domain/entry";
+import { isReady } from "./domain/catalog";
+import { describeProblem, describeStatus } from "./messages";
 
 type Notice = { kind: "info" | "error"; text: string };
 
+interface Props {
+  entries: readonly Entry[] | null;
+  /** Show a song in the library. */
+  onSelect: (videoId: string) => void;
+}
+
 /** Check a link first, then let the user correct the names before adding the song. */
-export function AddSong({ onSelect }: { onSelect: (videoId: string) => void }) {
+export function AddSong({ entries, onSelect }: Props) {
   const [url, setUrl] = useState("");
   const [names, setNames] = useState<{ title: string; artist: string } | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
+  const [existing, setExisting] = useState<Entry | null>(null);
   const link = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLInputElement>(null);
   const correcting = names !== null;
+
+  useLayoutEffect(() => {
+    link.current?.focus();
+  }, []);
 
   useLayoutEffect(() => {
     if (correcting) title.current?.focus();
@@ -27,8 +40,8 @@ export function AddSong({ onSelect }: { onSelect: (videoId: string) => void }) {
   }
 
   function pointTo(entry: Entry) {
+    setExisting(entry);
     restart({ kind: "info", text: `“${entry.title}” is already in your library.` });
-    onSelect(entry.videoId);
   }
 
   async function check() {
@@ -59,6 +72,7 @@ export function AddSong({ onSelect }: { onSelect: (videoId: string) => void }) {
     if (busy) return;
     setBusy(true);
     setNotice(null);
+    setExisting(null);
     (names ? add(names) : check())
       .catch((error: unknown) => {
         setNotice({ kind: "error", text: describeProblem(error) });
@@ -68,66 +82,102 @@ export function AddSong({ onSelect }: { onSelect: (videoId: string) => void }) {
       });
   }
 
+  const unfinished = entries?.filter((entry) => !isReady(entry)) ?? [];
   return (
-    <form onSubmit={submit} aria-busy={busy}>
-      <h2>Add song</h2>
-      <label>
-        YouTube link
-        <input
-          ref={link}
-          value={url}
-          required
-          maxLength={2000}
-          readOnly={correcting}
-          placeholder="https://www.youtube.com/watch?v=…"
-          onChange={(event) => {
-            setUrl(event.target.value);
-          }}
-        />
-      </label>
-      {names && (
-        <>
-          <label>
-            Title
-            <input
-              ref={title}
-              value={names.title}
-              required
-              maxLength={200}
-              pattern=".*\S.*"
-              onChange={(event) => {
-                setNames({ ...names, title: event.target.value });
-              }}
-            />
-          </label>
-          <label>
-            Artist
-            <input
-              value={names.artist}
-              required
-              maxLength={200}
-              pattern=".*\S.*"
-              onChange={(event) => {
-                setNames({ ...names, artist: event.target.value });
-              }}
-            />
-          </label>
-        </>
-      )}
-      <div className="actions">
-        <button type="submit">{names ? "Add song" : "Check link"}</button>
+    <>
+      <form className="panel" onSubmit={submit} aria-busy={busy}>
+        <label>
+          YouTube link
+          <input
+            ref={link}
+            value={url}
+            required
+            maxLength={2000}
+            readOnly={correcting}
+            placeholder="https://www.youtube.com/watch?v=…"
+            onChange={(event) => {
+              setUrl(event.target.value);
+            }}
+          />
+        </label>
         {names && (
+          <>
+            <label>
+              Title
+              <input
+                ref={title}
+                value={names.title}
+                required
+                maxLength={200}
+                pattern=".*\S.*"
+                onChange={(event) => {
+                  setNames({ ...names, title: event.target.value });
+                }}
+              />
+            </label>
+            <label>
+              Artist
+              <input
+                value={names.artist}
+                required
+                maxLength={200}
+                pattern=".*\S.*"
+                onChange={(event) => {
+                  setNames({ ...names, artist: event.target.value });
+                }}
+              />
+            </label>
+          </>
+        )}
+        <div className="actions">
+          <button type="submit">{names ? "Add song" : "Check link"}</button>
+          {names && (
+            <button
+              type="button"
+              onClick={() => {
+                restart(null);
+              }}
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+        {notice && <p role={notice.kind === "error" ? "alert" : "status"}>{notice.text}</p>}
+        {existing && (
           <button
             type="button"
             onClick={() => {
-              restart(null);
+              onSelect(existing.videoId);
             }}
           >
-            Cancel
+            Show it
           </button>
         )}
-      </div>
-      {notice && <p role={notice.kind === "error" ? "alert" : "status"}>{notice.text}</p>}
-    </form>
+      </form>
+      {unfinished.length > 0 && (
+        <section className="panel" aria-labelledby="unfinished-heading">
+          <h2 id="unfinished-heading">In preparation</h2>
+          <ul className="unfinished">
+            {unfinished.map((entry) => (
+              <li key={entry.videoId}>
+                <span>
+                  <strong>{entry.title}</strong> · {entry.artist}
+                </span>
+                <span>{describeStatus(entry)}</span>
+                <button
+                  type="button"
+                  aria-label={`Show ${entry.title}`}
+                  onClick={() => {
+                    onSelect(entry.videoId);
+                  }}
+                >
+                  Show
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   );
 }

@@ -31,7 +31,7 @@ known-first-party = ["slopstar_api", "slopstar_worker"]
 
 [tool.mypy]
 strict = true
-files = ["apps/api", "apps/worker"]
+files = ["apps/api", "apps/worker", "apps/e2e"]
 
 [[tool.mypy.overrides]]
 # RQ leaves its worker lifecycle methods unannotated.

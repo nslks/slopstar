@@ -9,7 +9,6 @@ export interface Tracks {
 const TOLERANCE = { vocals: 0.03, video: 0.08 };
 /** A seek needs time to settle before its result can be judged. */
 const SETTLE_MS = 500;
-const VOCALS_VOLUME = 0.25;
 
 export class Playback {
   readonly #tracks: Tracks;
@@ -17,7 +16,12 @@ export class Playback {
 
   constructor(tracks: Tracks) {
     this.#tracks = tracks;
-    tracks.vocals.volume = VOCALS_VOLUME;
+  }
+
+  /** Volumes from 0 to 1. */
+  setVolume(backing: number, vocals: number): void {
+    this.#tracks.backing.volume = backing;
+    this.#tracks.vocals.volume = vocals;
   }
 
   get positionMs(): number {
@@ -39,7 +43,12 @@ export class Playback {
   }
 
   rewind(): void {
-    this.#tracks.backing.currentTime = 0;
+    this.seek(0);
+  }
+
+  /** Stop at a position in milliseconds. */
+  seek(positionMs: number): void {
+    this.#tracks.backing.currentTime = positionMs / 1000;
     this.pause();
   }
 
