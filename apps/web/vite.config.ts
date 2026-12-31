@@ -9,5 +9,14 @@ export default defineConfig({
     strictPort: true,
     proxy: { "/api": process.env.SLOPSTAR_API_URL ?? "http://localhost:8000" },
   },
-  test: { environment: "jsdom" },
+  test: {
+    environment: "jsdom",
+    coverage: {
+      // Rules only. Components and adapters have tests but no threshold.
+      include: ["src/domains/*/domain/**/*.ts", "src/domains/microphones/{analyzer,feedback}.ts"],
+      exclude: ["src/**/*.test.ts"],
+      reporter: ["text"],
+      thresholds: { statements: 90, branches: 90, functions: 90, lines: 90 },
+    },
+  },
 });

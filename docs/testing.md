@@ -8,13 +8,13 @@
 | End-to-end | Playwright | Selection through results, interruption and recovery |
 | Architecture | dependency-cruiser and Import Linter | Allowed edges, forbidden imports and cycle checks |
 
-Require at least 90% coverage of domain logic. Report TypeScript and Python domain results without diluting them with generated clients or UI coverage. No blanket threshold applies elsewhere. Agree the precise metric before configuring CI.
+`make test` requires at least 90% coverage of the domain logic, separately for the game engine, the rules of the web contexts and the Python rules and use cases. The TypeScript thresholds count statements, branches, functions and lines. The Python threshold combines lines and branches. Generated clients, components and adapters are left out and have no threshold.
 
 Generate synthetic test tones with known pitch, level and duration. Include silence, pitch changes, octave shifts, deliberate gaps and independent concurrent channels. Keep these tests separate from physical USB validation. Retain no player audio.
 
 For the [hardware investigation](https://github.com/nslks/slopstar/issues/52), record computer, browser, interface, sample rate, device count, actual latency, drift, frame times and dropouts. Repeat idle and during processing. Mark untested cases explicitly. Track 60 FPS at 1080p as a target until a reference setup is measured.
 
-PR checks cover formatting, lint, types, unit, component, integration and architecture tests, domain coverage, frontend build and Docker builds. Record reproducible E2E and hardware evidence for relevant changes. Required checks must pass before merge. The [Check workflow](../.github/workflows/check.yml) runs `make check` and starts the built application. That includes the architecture checks. Domain coverage joins it with [#20](https://github.com/nslks/slopstar/issues/20).
+PR checks cover formatting, lint, types, unit, component, integration and architecture tests, domain coverage, frontend build and Docker builds. Record reproducible E2E and hardware evidence for relevant changes. Required checks must pass before merge. The [Check workflow](../.github/workflows/check.yml) runs `make check` and starts the built application. That includes the architecture checks and the domain coverage. The browser tests run next to it, one job per browser.
 
 ## Browser tests
 

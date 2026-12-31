@@ -5,7 +5,7 @@ services:
   tests:
     image: slopstar-python-tools
     pull_policy: never
-    command: ["pytest"]
+    command: ["pytest", "--cov"]
     environment:
       SLOPSTAR_REDIS_URL: redis://redis:6379/0
     depends_on:
