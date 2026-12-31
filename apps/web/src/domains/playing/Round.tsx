@@ -1,7 +1,9 @@
 import type { Song } from "@slopstar/game-engine";
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import type { Entry } from "../library";
+import type { Mix } from "../settings";
+import type { Cue } from "../sounds";
 import { fetchSong } from "./api";
 import type { Singer } from "./domain/singers";
 import { Stage } from "./Stage";
@@ -10,11 +12,16 @@ interface Props {
   entry: Pick<Entry, "videoId" | "title" | "artist">;
   singers: readonly Singer[];
   onSingers: (singers: Singer[]) => void;
+  mix: Mix;
+  /** Controls for the volumes, shown in the lobby and during a pause. */
+  sound: ReactNode;
+  onCue: (cue: Cue) => void;
   onLeave: () => void;
+  onMenu: () => void;
 }
 
 /** Load a song, then run one round of it. */
-export function Round({ entry, singers, onSingers, onLeave }: Props) {
+export function Round({ entry, onLeave, ...round }: Props) {
   const [song, setSong] = useState<Song | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -40,16 +47,10 @@ export function Round({ entry, singers, onSingers, onLeave }: Props) {
       {failed && <p role="alert">This song cannot be played.</p>}
       {!failed && !song && <p role="status">Loading…</p>}
       {!failed && song ? (
-        <Stage
-          song={song}
-          singers={singers}
-          onSingers={onSingers}
-          onLeave={onLeave}
-          onFailure={fail}
-        />
+        <Stage song={song} {...round} onLeave={onLeave} onFailure={fail} />
       ) : (
         <button type="button" onClick={onLeave}>
-          Back to the library
+          Choose another song
         </button>
       )}
     </main>

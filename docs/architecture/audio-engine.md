@@ -22,7 +22,19 @@ In Chromium the vocals stayed within 1 ms of the backing track and the page kept
 
 Every microphone reading carries the time of the audio clock minus the input delay that the browser reports. `Timeline` maps it to the song and smooths differences below 50 ms. Pausing stops the readings, and sound from before the resume position never scores. Losing a microphone pauses the round. The lanes are drawn on one canvas per singer outside React.
 
-The web context `microphones` owns every input. Each one feeds its own AudioWorklet, which analyzes 2,048 samples every 512 and posts only pitch, level and time. Samples never leave the audio thread and nothing is stored. Voice processing meant for calls is switched off.
+## Mixing
+
+Volumes multiply with the master volume and apply at once to the media elements, the voices, the effects and the menu music. The context `settings` turns the stored percentages into this mix.
+
+Each voice reaches the speakers through its own gain, directly from the input, so the analysis adds no delay. All voices share one limiter at -12 dB with a ratio of 20 to 1. It prevents distortion and keeps feedback from growing without limit. A tone above -12 dB that keeps its level and pitch for two seconds counts as feedback. The voice then leaves the speakers, the screen says so, and changing its volume brings it back. Points are not affected, because scoring reads the input before the gain.
+
+The lobby shows the delay between a voice and the speakers. It adds what the browser reports for the input, the audio graph and the output. Firefox and Safari report less than Chromium, so their figure can be too low. The real delay needs a measurement with a loopback cable and is open in [#52](https://github.com/nslks/slopstar/issues/52).
+
+The context `sounds` computes all cues and the menu music from note tables in `score.ts`. They were written for SlopStar, use no samples and fall under the license of the repository. The music is computed once and repeats without a seam. It stops for previews and rounds. Browsers keep it silent until the first click or key.
+
+## Microphones
+
+The web context `microphones` owns every input. Each one feeds its own AudioWorklet, which analyzes 2,048 samples every 512 and posts only pitch, level and time. Samples leave the audio thread only towards the speakers and nothing is stored. Voice processing meant for calls is switched off.
 
 [Pitchy 4.1.0](https://github.com/ianprime0509/pitchy) detects the pitch. It was compared with YIN from pitchfinder 2.3.4, which is licensed under the GPL, on 90 seconds of separated singing from an approved song. The reference is SwiftF0 where its confidence exceeds 0.8.
 

@@ -9,7 +9,14 @@ const LENGTH_MS = 20_000;
 const START = 0.3;
 
 /** Play a short part of a ready song. Problems stay silent, because a preview is optional. */
-export function SongPreview({ videoId }: { videoId: string }) {
+interface Props {
+  videoId: string;
+  /** Volume from 0 to 1. */
+  volume: number;
+  onPlaying: (playing: boolean) => void;
+}
+
+export function SongPreview({ videoId, volume, onPlaying }: Props) {
   const [song, setSong] = useState<Song | null>(null);
   const [over, setOver] = useState(false);
   const backing = useRef<HTMLAudioElement>(null);
@@ -31,7 +38,8 @@ export function SongPreview({ videoId }: { videoId: string }) {
       vocals: vocals.current,
       video: video.current,
     });
-    player.setVolume(0.6, 0.6);
+    player.setVolume(volume, volume);
+    onPlaying(true);
     player.seek(song.durationMs * START);
     player.play().catch(() => undefined);
     let frame = requestAnimationFrame(function follow(now) {
@@ -39,14 +47,16 @@ export function SongPreview({ videoId }: { videoId: string }) {
       frame = requestAnimationFrame(follow);
     });
     const timer = setTimeout(() => {
+      onPlaying(false);
       setOver(true);
     }, LENGTH_MS);
     return () => {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
       player.pause();
+      onPlaying(false);
     };
-  }, [song]);
+  }, [song, volume, onPlaying]);
 
   if (!song || over) return null;
   return (
